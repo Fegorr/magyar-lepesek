@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mic test</title>
+<style>body{font:17px/1.4 system-ui;padding:16px;max-width:480px;margin:auto}button{font:inherit;padding:14px;margin:6px 0;width:100%}pre{white-space:pre-wrap;font-size:13px}</style>
+<h2>Mic test</h2><p>Say <b>igen</b> after each mic button. Go in order, waiting about 8 seconds each time.</p>
+<button id="a">1. New mic</button><button id="b">2. New mic again</button><button id="p">3. Play a sound</button><button id="c">4. New mic after sound</button><button id="d">5. Same mic as step 4</button><pre id="log"></pre>
+<script>
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,L=document.getElementById("log");let last,t0=Date.now();
+const log=s=>L.textContent+=((Date.now()-t0)/1000).toFixed(1)+" "+s+"\n";
+log(SR?"speech ok":"no speech support");log((navigator.userAgent.match(/OS [\d_]+|Version\/[\d.]+|CriOS\/[\d.]+/g)||[]).join(" ")+(navigator.standalone?" home-screen":" browser"));
+function run(n,r){t0=Date.now();log("--- step "+n);
+ r.lang="hu-HU";r.interimResults=true;
+ ["start","audiostart","soundstart","speechstart","speechend","soundend","audioend","nomatch","end"].forEach(e=>r["on"+e]=()=>log(e));
+ r.onerror=e=>log("error "+e.error);r.onresult=e=>log("result "+[...e.results].map(x=>x[0].transcript).join(" "));
+ try{r.start()}catch(e){log("threw "+e.name)}
+ setTimeout(()=>{try{r.stop()}catch(e){}},6000)}
+a.onclick=()=>run(1,new SR());b.onclick=()=>run(2,new SR());p.onclick=()=>{t0=Date.now();new Audio("audio/001.mp3").play().then(()=>log("--- step 3 played")).catch(e=>log("play "+e.name))};
+c.onclick=()=>run(4,last=new SR());d.onclick=()=>last?run(5,last):log("do step 4 first");
+</script>
