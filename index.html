@@ -25,7 +25,7 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid v
 <body>
 <main>
 <h1>Magyar lépések</h1>
-<div class="mut">Small steps, one lesson at a time · version 19</div>
+<div class="mut">Small steps, one lesson at a time · version 20</div>
 <div id="app"></div>
 </main>
 <script>
@@ -142,12 +142,11 @@ const TALK=[
  {say:"Hol laksz Budapesten?",en:"Where in Budapest do you live?",model:"Zuglóban lakom",ways:[{re:/^(en )?[a-z0-9 -]+(ban|ben|on|en|an)( lakom)?$/}]},
  {say:"Beszélsz magyarul?",en:"Do you speak Hungarian?",model:"egy kicsit beszélek magyarul",ways:[{re:/^(igen )?(egy kicsit)( beszelek)?( magyarul)?$|^(igen )?beszelek( egy kicsit)?( magyarul)?$|^igen$|^nem( beszelek( magyarul)?)?$/}]},
  {say:"Viszlát.",en:"Goodbye. (Say goodbye back.)",model:"viszlát",ways:[{re:/^(viszlat|szia|viszontlatasra)( peter)?$/}]}];
-const voice=new Audio();
 function talkMode(){
  S=null;app.innerHTML="";app.append(btn("\u2190 Lessons",home));
  const c=card();c.append(el("h2","Talk with Péter"),el("div",canSpeak?"Listen, then answer aloud. The words appear after you reply.":"Answer in Hungarian.","mut"));
  const bubble=(t,en,me)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));if(!me&&VOICE[clean(t)])d.append(hear(t));c.append(d);return d};
- const auto=t=>{if(VOICE[clean(t)]){voice.onended=null;voice.src=VOICE[clean(t)];voice.play().catch(()=>{})}};
+ const auto=t=>{if(VOICE[clean(t)])new Audio(VOICE[clean(t)]).play().catch(()=>{})};
  const ask=i=>{
   const n=TALK[i];if(!n){c.append(el("p","You finished the conversation."),btn("Talk again",talkMode,"go"));return}
   const theirs=bubble(n.say,n.en),hide=canSpeak&&VOICE[clean(n.say)],words=[...theirs.querySelectorAll("b,.mut:not(.err)")].slice(0,n.en?2:1);
@@ -158,7 +157,7 @@ function talkMode(){
    const p=plain(said),way=n.ways.find(w=>w.re.test(p));
    if(way){box.remove();words.forEach(x=>x.style.display="");bubble(said,null,true);
     const go=()=>ask(way.next??i+1);
-    if(way.reply){bubble(...way.reply);const a=VOICE[clean(way.reply[0])];if(a){voice.onended=()=>{voice.onended=null;go()};voice.src=a;voice.play().catch(go);return}}
+    if(way.reply){bubble(...way.reply);const a=VOICE[clean(way.reply[0])];if(a){const x=new Audio(a);x.onended=go;x.play().catch(go);return}}
     go();return}
    tries++;const heard=p.split(" "),missed=model.split(" ").filter(w=>!heard.includes(plain(w)));
    note.textContent="I got \u201c"+said+"\u201d. "+(missed.length?"I didn't catch: "+missed.join(", ")+". ":"The word order or an extra word threw me. ")+(tries>1?"You could say: "+model+".":"Try again.");inp.value=""};
@@ -198,35 +197,14 @@ function quizEnd(){
  S.missed.forEach(q=>{const r=el("div",null,"row");r.append(el("div",q.say||q.q,"mut"),el("b",Array.isArray(q.a)&&q.type==="order"?q.a.join(" "):Array.isArray(q.a)?q.a[0]:q.a));c.append(r)});
  if(!ok)c.append(btn("Try the quiz again",()=>quiz(k),"go"));
  c.append(btn("Back to lessons",home,ok?"go":""))}
-// iPhone cuts the microphone off if sound is playing or an earlier session is still open.
-const played=new Set(),realPlay=HTMLMediaElement.prototype.play;
-HTMLMediaElement.prototype.play=function(){played.add(this);return realPlay.call(this)};
-let hearing=null;
-// iPhone Safari can stay on "Listening" forever, so we take the words as they arrive and set our own time limits.
-// Tested on iPhone: a new recogniser each time works, as long as it is stopped gently (never aborted)
-// and has fully ended before any sound plays.
-function listen(note,onText,onFail,again){
+// The plain recogniser the app started with: one new one per tap, nothing stopped or paused by us.
+function listen(note,onText,onFail){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(hearing){hearing.onresult=hearing.onerror=hearing.onend=null;clearTimeout(hearing.t);if(!hearing.ended)try{hearing.stop()}catch(e){}}
- played.forEach(a=>a.pause());played.clear();
- const r=hearing=new SR();let over=false,text="";r.lang="hu-HU";r.interimResults=true;note.textContent="Listening\u2026";
- let box=note.nextElementSibling;if(!box||!box.classList.contains("trace")){box=el("div",null,"mut trace");box.style.cssText="font-size:12px;white-space:pre-wrap";note.after(box)}
- const t0=Date.now(),trace=s=>box.textContent+=((Date.now()-t0)/1000).toFixed(1)+" "+s+" | ";box.textContent="Mic log: ";
- ["start","audiostart","speechstart","speechend","audioend","end","error","result"].forEach(n=>r.addEventListener&&r.addEventListener(n,e=>trace(n==="error"?"error "+e.error:n)));
- const done=()=>{over=true;clearTimeout(r.t)};
- const finish=()=>{if(over)return;done();setTimeout(()=>{if(!note.isConnected||hearing!==r)return;
-   if(text){note.textContent="";onText(text)}else{note.textContent="The mic heard nothing. Tap Speak to try again.";onFail&&onFail()}},300)};
- // Ask it to stop, then wait for it to say it has ended. The second timer is only a safety net.
- const stop=()=>{clearTimeout(r.t);trace("stop");try{r.stop()}catch(e){}r.t=setTimeout(finish,3000)};
- const fail=code=>{if(over)return;if(text)return;done();
-  if(code==="aborted"&&!again){note.textContent="One moment\u2026";setTimeout(()=>{if(note.isConnected&&hearing===r)listen(note,onText,onFail,true)},700);return}
-  note.textContent=micProblem(code).replace(" You can type instead.","")+" Tap Speak to try again.";onFail&&onFail()};
- r.onresult=e=>{text=[...e.results].map(x=>x[0].transcript).join(" ").replace(/\s+/g," ").trim();
-  if(over)return;note.textContent="Hearing: "+text;clearTimeout(r.t);r.t=setTimeout(stop,2200)};
- r.onerror=e=>fail(e.error);
- r.onend=()=>{r.ended=true;finish()};
- r.t=setTimeout(stop,8000);
- try{r.start()}catch(e){fail(e.name)}}
+ const r=new SR();r.lang="hu-HU";note.textContent="Listening\u2026";
+ r.onresult=e=>{note.textContent="";onText(e.results[0][0].transcript)};
+ r.onerror=e=>{note.textContent=micProblem(e.error).replace(" You can type instead.","");onFail&&onFail()};
+ r.onend=()=>{if(note.textContent==="Listening\u2026"){note.textContent="Nothing heard. Try again.";onFail&&onFail()}};
+ try{r.start()}catch(e){note.textContent=micProblem(e.name).replace(" You can type instead.","");onFail&&onFail()}}
 const canSpeak=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 const heardForm=s=>plain(String(s)).replace(/[-,;:]/g," ").replace(/\b1\b/g,"egy").replace(/\b3\b/g,"harom").replace(/\b1000\b/g,"ezer").replace(/\b800\b/g,"nyolcszaz").replace(/sz/g,"s").replace(/\s+/g," ").trim();
 function close(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[b.length]/Math.max(a.length,b.length,1)>=.75}
