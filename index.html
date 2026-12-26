@@ -202,22 +202,26 @@ const played=new Set(),realPlay=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){played.add(this);return realPlay.call(this)};
 let hearing=null;
 // iPhone Safari can stay on "Listening" forever, so we take the words as they arrive and set our own time limits.
+// Tested on iPhone: a new recogniser each time works, as long as it is stopped gently (never aborted)
+// and has fully ended before any sound plays.
 function listen(note,onText,onFail,again){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(hearing){hearing.onresult=hearing.onerror=hearing.onend=null;clearTimeout(hearing.t);try{hearing.abort()}catch(e){}}
+ if(hearing){hearing.onresult=hearing.onerror=hearing.onend=null;clearTimeout(hearing.t);try{hearing.stop()}catch(e){}}
  played.forEach(a=>a.pause());played.clear();
  const r=hearing=new SR();let over=false,text="";r.lang="hu-HU";r.interimResults=true;note.textContent="Listening\u2026";
- const close_=()=>{over=true;clearTimeout(r.t);r.onresult=r.onerror=r.onend=null;try{r.abort()}catch(e){}};
- const finish=()=>{if(over)return;close_();if(!note.isConnected)return;if(text){note.textContent="";onText(text)}else{note.textContent="The mic heard nothing. Tap Speak to try again.";onFail&&onFail()}};
- const fail=code=>{if(over)return;if(text)return finish();close_();
-  if(code==="aborted"&&!again){note.textContent="One moment\u2026";setTimeout(()=>{if(note.isConnected&&hearing===r)listen(note,onText,onFail,true)},500);return}
+ const done=()=>{over=true;clearTimeout(r.t)};
+ const finish=()=>{if(over)return;done();setTimeout(()=>{if(!note.isConnected||hearing!==r)return;
+   if(text){note.textContent="";onText(text)}else{note.textContent="The mic heard nothing. Tap Speak to try again.";onFail&&onFail()}},300)};
+ // Ask it to stop, then wait for it to say it has ended. The second timer is only a safety net.
+ const stop=()=>{clearTimeout(r.t);try{r.stop()}catch(e){}r.t=setTimeout(finish,3000)};
+ const fail=code=>{if(over)return;if(text)return;done();
+  if(code==="aborted"&&!again){note.textContent="One moment\u2026";setTimeout(()=>{if(note.isConnected&&hearing===r)listen(note,onText,onFail,true)},700);return}
   note.textContent=micProblem(code).replace(" You can type instead.","")+" Tap Speak to try again.";onFail&&onFail()};
- r.onresult=e=>{const all=[...e.results];text=all.map(x=>x[0].transcript).join(" ").replace(/\s+/g," ").trim();
-  clearTimeout(r.t);if(all.length&&all.every(x=>x.isFinal))return finish();
-  note.textContent="Hearing: "+text;r.t=setTimeout(finish,1800)};
+ r.onresult=e=>{text=[...e.results].map(x=>x[0].transcript).join(" ").replace(/\s+/g," ").trim();
+  if(over)return;note.textContent="Hearing: "+text;clearTimeout(r.t);r.t=setTimeout(stop,2200)};
  r.onerror=e=>fail(e.error);
  r.onend=finish;
- r.t=setTimeout(finish,8000);
+ r.t=setTimeout(stop,8000);
  try{r.start()}catch(e){fail(e.name)}}
 const canSpeak=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 const heardForm=s=>plain(String(s)).replace(/[-,;:]/g," ").replace(/\b1\b/g,"egy").replace(/\b3\b/g,"harom").replace(/\b1000\b/g,"ezer").replace(/\b800\b/g,"nyolcszaz").replace(/sz/g,"s").replace(/\s+/g," ").trim();
