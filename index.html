@@ -149,7 +149,7 @@ function talkMode(){
  const ask=i=>{
   const n=TALK[i];if(!n){c.append(el("p","You finished the conversation."),btn("Talk again",talkMode,"go"));return}
   bubble(n.say,n.en);auto(n.say);
-  let tries=0;const box=el("div"),inp=el("input"),note=el("div","","mut");inp.setAttribute("aria-label","Your answer");inp.autocomplete="off";note.setAttribute("role","status");
+  let tries=0;const box=el("div"),inp=el("input"),note=el("div","","mut"),fix=el("div");inp.setAttribute("aria-label","Your answer");inp.autocomplete="off";note.setAttribute("role","status");
   const model=n.model.replace("{name}",myName()||"Anna");
   const send=()=>{const said=inp.value.trim();if(!clean(said))return;
    const p=plain(said),way=n.ways.find(w=>w.re.test(p));
@@ -162,11 +162,19 @@ function talkMode(){
   inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(SR)box.append(btn("\ud83c\udfa4 Speak",()=>{const r=new SR();r.lang="hu-HU";note.textContent="Listening\u2026";
-   r.onresult=e=>{inp.value=e.results[0][0].transcript;note.textContent="";send()};
+   r.onresult=e=>{const said=e.results[0][0].transcript;note.textContent="";fix.innerHTML="";
+    if(i!==0){inp.value=said;send();return}
+    // Names are often misheard, so check the name before accepting it.
+    const nm=myName(),p=plain(said),names=nm?[plain(nm),plain(nm).replace(/^s(?!z)/,"sz")]:[];
+    const hit=names.find(x=>(" "+p+" ").includes(" "+x+" "));
+    if(hit){inp.value=p.replace(hit,nm);send();return}
+    note.textContent="I heard \u201c"+said+"\u201d. "+(nm?"I didn't catch your name.":"Check your name before sending.");
+    if(nm)fix.append(btn("I said: "+nm+" vagyok",()=>{inp.value=nm+" vagyok";send()}),btn("Try again",()=>{fix.innerHTML="";note.textContent=""}));
+    else inp.value=said};
    r.onerror=e=>note.textContent=micProblem(e.error);
    r.onend=()=>{if(note.textContent==="Listening\u2026")note.textContent="Nothing heard. Try again."};
    try{r.start()}catch(e){note.textContent=micProblem(e.name)}},"go"));
-  box.append(inp,btn("Send",send),note);c.append(box);box.scrollIntoView({block:"nearest"})};
+  box.append(inp,btn("Send",send),note,fix);c.append(box);box.scrollIntoView({block:"nearest"})};
  ask(0)}
 function home(){
  S=null;app.innerHTML="";
