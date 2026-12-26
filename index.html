@@ -25,7 +25,7 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid v
 <body>
 <main>
 <h1>Magyar lépések</h1>
-<div class="mut">Small steps, one lesson at a time · version 23</div>
+<div class="mut">Small steps, one lesson at a time · version 24</div>
 <div id="app"></div>
 </main>
 <script>
@@ -35,7 +35,7 @@ const LESSONS=[
 {id:"l1",title:"1. Hellos",
  words:[["szia","hi / bye (to one friend)"],["sziasztok","hi / bye (to several friends)"],["jó reggelt","good morning"],["jó napot","good day"],["jó estét","good evening"],["viszlát","goodbye"],["köszönöm","thank you"],["szívesen","you're welcome"]],
  rule:["Friendly or formal","Use szia with friends and family. Use jó napot (kívánok) and viszlát with strangers and older people. In Hungarian, s sounds like \"sh\" and sz sounds like \"s\"."],
- talk:[{them:"Jó reggelt!",en:"Good morning!"},{me:"Say good morning back.",a:["jó reggelt","jó reggelt kívánok"]},{them:"Tessék, a kávé.",en:"Here's the coffee."},{me:"Thank her.",a:["köszönöm"]},{them:"Szívesen. Viszlát!",en:"You're welcome. Goodbye!"},{me:"Say goodbye.",a:["viszlát","viszontlátásra"]}],
+ talk:[{her:"audio/f1.mp3",them:"Jó reggelt!",en:"Good morning!"},{me:"Say good morning back.",a:["jó reggelt","jó reggelt kívánok"]},{her:"audio/f2.mp3",them:"Tessék, a kávé.",en:"Here's the coffee."},{me:"Thank her.",a:["köszönöm"]},{her:"audio/f3.mp3",them:"Szívesen. Viszlát!",en:"You're welcome. Goodbye!"},{me:"Say goodbye.",a:["viszlát","viszontlátásra"]}],
  build:[["I wish you a good day.","Jó napot kívánok"],["Good evening, thank you.","Jó estét köszönöm"]]},
 {id:"l2",title:"2. Who are you?",
  words:[["vagyok","I am"],["vagy","you are"],["igen","yes"],["nem","no / not"],["diák","student"],["tanár","teacher"],["örvendek","nice to meet you"],["én is","me too"]],
@@ -111,12 +111,12 @@ function recorder(){
    rec.start();r.textContent="\u23f9 Stop";setTimeout(()=>{if(rec&&rec.state==="recording")rec.stop()},8000)}
   catch(e){rec=null;r.textContent="Mic is blocked"}});
  w.append(r);return w}
-function hear(hu){
+function hear(hu,alt){
  if(S&&S.mode==="w")return el("div");
  const word=clean(hu),file=SOUND[word],box=el("div");const nm=clean(myName());if(nm&&(" "+word+" ").includes(" "+nm+" ")&&!VOICE[word])return box;box.style.cssText="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:4px 0";
  const link=(text,href)=>{const a=el("a",text);a.href=href;a.target="_blank";a.rel="noopener";a.style.color="var(--acc)";return a};
  const forvo=link("Hear it on Forvo","https://forvo.com/word/"+encodeURIComponent(word.replace(/ /g,"_"))+"/#hu");
- const own=VOICE[word];
+ const own=alt||VOICE[word];
  if(!own&&!file){box.append(forvo);return box}
  const player=new Audio();player.preload="none";player.src=own||("https://upload.wikimedia.org/wikipedia/commons/transcoded/"+file[1]+"/"+file[1].split("/").pop()+".mp3");
  const play=rate=>{player.defaultPlaybackRate=player.playbackRate=rate;player.currentTime=0;player.play().catch(e=>{player.load();if(!box.querySelector(".err")){const m=el("span","Didn't play ("+e.name+"). Tap again.","mut err");box.append(m,forvo)}})};
@@ -144,7 +144,7 @@ const TALK=[
  {say:"Viszlát.",en:"Goodbye. (Say goodbye back.)",model:"viszlát",ways:[{re:/^(viszlat|szia|viszontlatasra)( peter)?$/}]}];
 function talkMode(){
  S=null;app.innerHTML="";app.append(btn("\u2190 Lessons",home));
- const c=card();c.append(el("h2","Talk with Péter"),el("div",canSpeak?onPhone?"Tap \u25b6 Play to hear P\u00e9ter, answer out loud, then compare.":"Listen, then answer aloud. The words appear after you reply.":"Answer in Hungarian.","mut"));
+ const c=card();c.append(el("h2","Talk with Péter"),el("div",canSpeak?onPhone?"Tap \u25b6 Play to hear P\u00e9ter, then tap Speak.":"Listen, then answer aloud. The words appear after you reply.":"Answer in Hungarian.","mut"));
  const bubble=(t,en,me)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));if(!me&&VOICE[clean(t)])d.append(hear(t));c.append(d);return d};
  const auto=t=>{if(!onPhone&&VOICE[clean(t)])new Audio(VOICE[clean(t)]).play().catch(()=>{})};
  const ask=i=>{
@@ -164,9 +164,6 @@ function talkMode(){
   inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const typed=()=>{if(!inp.isConnected)box.append(el("div","Or type it:","mut"),inp,btn("Send",send))};
-  if(onPhone){const show=btn("I said it. Show an answer",()=>{show.remove();words.forEach(x=>x.style.display="");
-     box.append(el("p",model),hear(model),btn("Continue",()=>{inp.value=model;send()},"go"))},"go");
-   box.append(el("div","Say your answer out loud first.","mut"),show,note);c.append(box);box.scrollIntoView({block:"nearest"});return}
   if(SR)box.append(btn("\ud83c\udfa4 Speak",()=>listen(note,said=>{fix.innerHTML="";
     if(i!==0){inp.value=said;send();return}
     // Names are often misheard, so check the name before accepting it.
@@ -189,7 +186,7 @@ function makeQuiz(k){
  const replies=mix(ls.flatMap(l=>l.talk.map((t,i)=>({t,before:l.talk[i-1]})).filter(x=>x.t.me&&!x.t.opts))).slice(0,3)
   .map(({t,before})=>({type:"type",q:(before&&before.them?"They say: \u201c"+before.them+"\u201d ":"")+t.me,a:t.a}));
  const build=mix(ls.flatMap(l=>l.build)).slice(0,2).map(([en,hu])=>({type:"order",q:"Build: "+en,alts:hu.split("|"),a:hu.split("|")[0].split(" "),bank:mix(hu.split("|")[0].split(" "))}));
- const oralReplies=canSpeak&&!onPhone?replies.map(r=>({...r,type:"say",mode:"s",q:r.q.replace(/^They say: \u201c.*?\u201d /,""),them:(r.q.match(/^They say: \u201c(.*?)\u201d /)||[])[1]})):replies.map(r=>({...r,mode:"w"}));
+ const oralReplies=canSpeak?replies.map(r=>({...r,type:"say",mode:"s",q:r.q.replace(/^They say: \u201c.*?\u201d /,""),them:(r.q.match(/^They say: \u201c(.*?)\u201d /)||[])[1]})):replies.map(r=>({...r,mode:"w"}));
  const written=[...rest.slice(0,3).map(w=>meaning(w,words)),...rest.slice(3,7).map(write),...build,...mix(old).slice(0,2).map(write)].map(x=>({...x,mode:"w"}));
  return personal(mix([...listen.map(x=>({...x,mode:"s"})),...oralReplies,...written]))}
 function quiz(k){S={n:null,quiz:k,queue:makeQuiz(k),i:0,right:0,total:0,missed:[],review:false,t:0};draw()}
@@ -200,28 +197,32 @@ function quizEnd(){
  S.missed.forEach(q=>{const r=el("div",null,"row");r.append(el("div",q.say||q.q,"mut"),el("b",Array.isArray(q.a)&&q.type==="order"?q.a.join(" "):Array.isArray(q.a)?q.a[0]:q.a));c.append(r)});
  if(!ok)c.append(btn("Try the quiz again",()=>quiz(k),"go"));
  c.append(btn("Back to lessons",home,ok?"go":""))}
-// Same steps as mic.html, which works on iPhone: a new recogniser per tap, and nothing happens until it has ended.
-const onPhone=/iPhone|iPad|iPod/.test(navigator.userAgent);
+let turn=0;
 function listen(note,onText,onFail){
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- const r=new SR();let text="",problem="";r.lang="hu-HU";r.interimResults=true;note.textContent="Listening\u2026";
- r.onresult=e=>{text=[...e.results].map(x=>x[0].transcript).join(" ").replace(/\s+/g," ").trim();note.textContent="Hearing: "+text};
- r.onerror=e=>problem=e.error;
- r.onend=()=>{clearTimeout(timer);if(!note.isConnected)return;
-  if(text){note.textContent="";onText(text);return}
-  note.textContent=(problem?micProblem(problem).replace(" You can type instead.",""):"Nothing heard.")+" Tap Speak to try again.";onFail&&onFail()};
- const timer=setTimeout(()=>{try{r.stop()}catch(e){}},7000);
- try{r.start()}catch(e){clearTimeout(timer);note.textContent=micProblem(e.name).replace(" You can type instead.","");onFail&&onFail()}}
-const canSpeak=onPhone||!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mine=++turn;let started=false;
+ played.forEach(a=>a.pause());
+ const start=()=>{if(started||mine!==turn||!note.isConnected)return;started=true;
+  const r=new SR();let text="",problem="";r.lang="hu-HU";r.continuous=false;note.textContent="Listening\u2026 speak now.";
+  r.onresult=e=>{text=e.results[0][0].transcript};
+  r.onerror=e=>problem=e.error;
+  r.onend=()=>{clearTimeout(slow);if(mine!==turn||!note.isConnected)return;
+   if(text){note.textContent="";onText(text);return}
+   note.textContent=(problem?micProblem(problem).replace(" You can type instead.",""):"Nothing heard.")+" Tap Speak to try again.";onFail&&onFail()};
+  const slow=setTimeout(()=>{if(mine===turn&&note.isConnected&&!text){note.textContent="Still nothing. Tap Speak to try again, or close the app and reopen it.";onFail&&onFail()}},12000);
+  try{r.start()}catch(e){clearTimeout(slow);note.textContent=micProblem(e.name).replace(" You can type instead.","");onFail&&onFail()}};
+ if(!onPhone||!window.speechSynthesis)return start();
+ note.textContent="Getting ready\u2026";
+ const u=new SpeechSynthesisUtterance("ok\u00e9");u.lang="hu-HU";u.onend=u.onerror=start;speechSynthesis.speak(u);setTimeout(start,2500)}
+const played=new Set(),realPlay=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){played.add(this);return realPlay.call(this)};
+const onPhone=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const canSpeak=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 const heardForm=s=>plain(String(s)).replace(/[-,;:]/g," ").replace(/\b1\b/g,"egy").replace(/\b3\b/g,"harom").replace(/\b1000\b/g,"ezer").replace(/\b800\b/g,"nyolcszaz").replace(/sz/g,"s").replace(/\s+/g," ").trim();
 function close(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[b.length]/Math.max(a.length,b.length,1)>=.75}
 // Spoken answers: the microphone only, no keyboard.
 function speaking(c,answers,done){
  const note=el("div","","mut"),extra=el("div");note.setAttribute("role","status");let tries=0,over=false;
  const finish=ok=>{if(over)return;over=true;done(ok)};
- if(onPhone){const out=el("div");const show=btn("I said it. Show the answer",()=>{show.remove();
-   out.append(el("p",answers[0]),hear(answers[0]),btn("I got it",()=>finish(true),"go"),btn("I didn't get it",()=>finish(false)))},"go");
-  c.append(el("div","Say your answer out loud first.","mut"),show,out);return}
  let fails=0;
  const speak=btn("\ud83c\udfa4 Speak",()=>listen(note,said=>{const got=heardForm(said);extra.innerHTML="";
    if(answers.some(a=>heardForm(a)===got))return finish(true);
@@ -230,7 +231,7 @@ function speaking(c,answers,done){
   ()=>{if(++fails===1)extra.append(btn("The mic isn't working, type instead",()=>{speak.remove();extra.innerHTML="";note.textContent="";typing(extra,"Your answer",answers,finish)}))}),"go");
  c.append(speak,note,extra,btn("I don't know, show me",()=>finish(false)))}
 // Their line as sound only. Lines with no recording yet are shown as text.
-function soundOnly(t){const src=sound(t),d=el("div",null,"b");if(!src){d.append(el("b",t),el("div","No recording yet.","mut"));return d}
+function soundOnly(t,alt){const src=alt||sound(t),d=el("div",null,"b");if(!src){d.append(el("b",t),el("div","No recording yet.","mut"));return d}
  const p=new Audio(src),play=r=>{p.defaultPlaybackRate=p.playbackRate=r;p.currentTime=0;p.play().catch(()=>p.load())};
  d.append(el("div","Listen.","mut"),btn("\u25b6 Play",()=>play(1)),btn("\ud83d\udc22 Slow",()=>play(.7)));play(1);return d}
 function spokenQueue(n){
@@ -241,7 +242,7 @@ function spokenQueue(n){
  q.push({type:"words",items:l.words},...mix(l.words.filter(w=>sound(w[0]))).slice(0,5).map(listen),...mix(l.words).slice(0,6).map(say),{type:"talk",turns:l.talk},
   ...l.build.map(([en,hu])=>({type:"say",q:"Say the whole sentence: "+en,a:hu.split("|")})));
  return personal(q.map(x=>({...x,mode:"s"})))}
-const passed=n=>load(LESSONS[n].id)>=PASS&&(!canSpeak||onPhone||load(LESSONS[n].id+"s")>=PASS);
+const passed=n=>load(LESSONS[n].id)>=PASS&&(!canSpeak||load(LESSONS[n].id+"s")>=PASS);
 function home(){
  S=null;app.innerHTML="";
  const miss=get("magyar-miss",[]);
@@ -256,9 +257,9 @@ function home(){
   let ready=true;
   LESSONS.slice(sec.from,sec.to).forEach((l,j)=>{const n=sec.from+j,c=card(),w=load(l.id),s=load(l.id+"s"),open=j===0||passed(n-1);
    if(!passed(n))ready=false;
-   c.append(el("h2",l.title),el("div",!open?"Locked. Pass the lesson before"+(canSpeak&&!onPhone?", written and spoken.":"."):"Written: "+(w?w+"%":"not done")+(canSpeak&&!onPhone?" \u00b7 Spoken: "+(s?s+"%":"not done"):""),"mut"));
+   c.append(el("h2",l.title),el("div",!open?"Locked. Pass the lesson before"+(canSpeak?", written and spoken.":"."):"Written: "+(w?w+"%":"not done")+(canSpeak?" \u00b7 Spoken: "+(s?s+"%":"not done"):""),"mut"));
    if(open){c.append(btn("\u270d\ufe0f Written",()=>begin(n,makeQueue(n).map(x=>({...x,mode:"w"})),"w"),"go"));
-    if(canSpeak)c.append(btn(onPhone?"\ud83c\udfa4 Spoken practice (not scored)":"\ud83c\udfa4 Spoken",()=>begin(n,spokenQueue(n),"s"),"go"))}});
+    if(canSpeak)c.append(btn("\ud83c\udfa4 Spoken",()=>begin(n,spokenQueue(n),"s"),"go"))}});
   const c=card(),best=load("quiz"+k);
   c.append(el("h2","Section "+(k+1)+" quiz"),el("div",best>=PASS?"Passed: "+best+"%":!ready?"Pass every lesson in this section to open it.":best?"Best so far: "+best+"%. You need "+PASS+"%.":"Ready. You need "+PASS+"%.","mut"));
   if(ready||best>=PASS)c.append(btn(best?"Take it again":"Start quiz",()=>quiz(k),"go"));
@@ -299,11 +300,11 @@ function draw(){
 // The conversation: shows the lines so far, then waits for your turn.
 function talk(c,s){
  c.append(el("h2","Conversation"));
- const line=(t,en,me)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));if(VOICE[clean(t)])d.append(hear(t));c.append(d);return d};
+ const line=(t,en,me,alt)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));if(alt||VOICE[clean(t)])d.append(hear(t,alt));c.append(d);return d};
  let i=0;
  const oral=S.mode==="s";
  for(;i<s.turns.length;i++){const t=s.turns[i];
-  if(t.them){if(oral&&i>=S.t)c.append(soundOnly(t.them));else line(t.them,t.en);continue}
+  if(t.them){if(oral&&i>=S.t)c.append(soundOnly(t.them,t.her));else line(t.them,t.en,false,t.her);continue}
   if(i<S.t){line(t.a[0].charAt(0).toUpperCase()+t.a[0].slice(1),null,true);continue}
   break}
  const t=s.turns[i];
@@ -329,7 +330,6 @@ function end(){
  if(S.missed.length){S.queue=S.missed;S.missed=[];S.i=0;S.review=true;return draw()}
  const sc=Math.round(S.right/S.total*100),c=card();
  const key=S.n==null?"":LESSONS[S.n].id+(S.kind==="s"?"s":"");
- if(onPhone&&S.kind==="s"){c.append(el("h2","Practice done"),el("p","This one is not scored on iPhone. Pass the written part to move on."),btn("Back to lessons",home,"go"));return}
  if(key)put("magyar-"+key,Math.max(load(key),sc));
  c.append(el("h2","First-try score: "+sc+"%"),el("p",S.n==null?"Mistakes fixed.":sc>=80?(passed(S.n)?"Lesson passed. The next one is open.":"Passed. Now do the "+(S.kind==="s"?"written":"spoken")+" part to open the next one."):"Run it again. You need 80% to unlock the next one."),btn("Back to lessons",home,"go"))}
 window.claude?.hot?.snapshot(()=>S);
