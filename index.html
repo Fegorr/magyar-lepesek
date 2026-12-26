@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Magyar lépések</title>
+<meta name="claude:search" content="A beginner Hungarian practice app with short interactive lessons. You learn new words and a rule, hold a short conversation, tap words into order and type answers, then repeat your mistakes. Like a Duolingo-style course.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2421;--mut:#65706b;--line:#dcd8ce;--acc:#1f6f4a;--on:#fff;--bad:#b3362f;--ok:#e3f2e9;--no:#fbe9e7}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--card:#1e2422;--ink:#edf1ee;--mut:#9ba8a1;--line:#343d39;--acc:#5cc491;--on:#0d1a13;--bad:#ff8a80;--ok:#1b3327;--no:#3a2220}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}h1{margin:0 0 4px;font-size:26px}h2{font-size:20px;margin:0 0 10px}.mut{color:var(--mut);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}button.go{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600;width:100%;margin-top:14px}
+.opt{display:block;width:100%;text-align:left;margin-top:8px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;background:var(--acc)}
+.fb{margin-top:12px;padding:12px;border-radius:10px;background:var(--ok)}.fb.x{background:var(--no)}
+.me{margin-left:36px;background:var(--ok)}.b{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.row{padding:8px 0;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<h1>Magyar lépések</h1>
+<div class="mut">Small steps, one lesson at a time</div>
+<div id="app"></div>
+</main>
+<script>
+// Each lesson: words [Hungarian, English], rule, talk (conversation), build (word order).
+// In talk: {them,en} is the other person. {me,a} is your turn: you type. Add opts to make it a choice.
+const LESSONS=[
+{id:"l1",title:"1. Hellos",
+ words:[["szia","hi / bye (to one friend)"],["sziasztok","hi / bye (to several friends)"],["jó reggelt","good morning"],["jó napot","good day"],["jó estét","good evening"],["viszlát","goodbye"],["köszönöm","thank you"],["szívesen","you're welcome"]],
+ rule:["Friendly or formal","Use szia with friends and family. Use jó napot (kívánok) and viszlát with strangers and older people. In Hungarian, s sounds like \"sh\" and sz sounds like \"s\"."],
+ talk:[{them:"Jó reggelt!",en:"Good morning!"},{me:"Say good morning back.",a:["jó reggelt","jó reggelt kívánok"]},{them:"Tessék, a kávé.",en:"Here's the coffee."},{me:"Thank her.",a:["köszönöm"]},{them:"Szívesen. Viszlát!",en:"You're welcome. Goodbye!"},{me:"Say goodbye.",a:["viszlát","viszontlátásra"]}],
+ build:[["I wish you a good day.","Jó napot kívánok"],["Good evening, thank you.","Jó estét köszönöm"]]},
+{id:"l2",title:"2. Who are you?",
+ words:[["vagyok","I am"],["vagy","you are"],["igen","yes"],["nem","no / not"],["diák","student"],["tanár","teacher"],["örvendek","nice to meet you"],["én is","me too"]],
+ rule:["To be","én vagyok (I am), te vagy (you are). For he or she, leave the verb out: Ő diák (She is a student). To say not: Nem vagyok tanár."],
+ talk:[{them:"Szia! Péter vagyok. Hogy hívnak?",en:"Hi! I'm Péter. What's your name?"},{me:"Say: I'm Anna.",a:["anna vagyok","én anna vagyok","szia anna vagyok"]},{them:"Örvendek! Diák vagy?",en:"Nice to meet you! Are you a student?"},{me:"Answer: Yes, I'm a student.",a:["igen diák vagyok"]},{them:"Én is diák vagyok.",en:"I'm a student too."},{me:"Péter asks: Tanár vagy? Answer no.",opts:["Nem, nem vagyok tanár.","Igen, tanár vagy.","Nem, nem vagy diák."],a:["Nem, nem vagyok tanár."]}],
+ build:[["I'm not a teacher.","Nem vagyok tanár"],["Are you a student too?","Te is diák vagy|Diák vagy te is"]]},
+{id:"l3",title:"3. Where do you live?",
+ words:[["hol","where"],["lakom","I live (in a home)"],["laksz","you live"],["honnan","where from"],["Magyarországon","in Hungary"],["Budapesten","in Budapest"],["Nigériából jöttem","I came from Nigeria"],["itt","here"]],
+ rule:["In a place","Many places take -ban / -ben: Londonban, Debrecenben. Hungary and many Hungarian towns take -on / -en / -ön or -n: Magyarországon, Budapesten, Pécsen. -ban goes with a, o, u words; -ben with e, i, ö, ü words."],
+ talk:[{them:"Szia! Honnan jöttél?",en:"Hi! Where are you from?"},{me:"Say: I came from Nigeria.",a:["nigériából jöttem"]},{them:"És most hol laksz?",en:"And where do you live now?"},{me:"Say: I live in Budapest.",a:["budapesten lakom","most budapesten lakom"]},{them:"Én is Budapesten lakom!",en:"I live in Budapest too!"},{me:"Now ask him: Where do you live in Budapest?",opts:["Hol laksz Budapesten?","Hol lakom Budapesten?","Honnan laksz Budapest?"],a:["Hol laksz Budapesten?"]}],
+ build:[["I live in Hungary.","Magyarországon lakom"],["Where do you live now?","Most hol laksz|Hol laksz most"]]},
+{id:"l4",title:"4. Do you speak Hungarian?",
+ words:[["beszélek","I speak"],["beszélsz","you speak"],["tanulok","I study / learn"],["magyarul","in Hungarian"],["angolul","in English"],["egy kicsit","a little"],["nem értem","I don't understand"],["lassabban","more slowly"]],
+ rule:["I and you","I: -ok / -ek / -ök (tanulok, beszélek). You: -sz (tanulsz, beszélsz). Languages take -ul / -ül: magyarul, angolul."],
+ talk:[{them:"Beszélsz magyarul?",en:"Do you speak Hungarian?"},{me:"Say: A little.",a:["egy kicsit","igen egy kicsit"]},{them:"Hol tanulsz magyarul? Iskolában?",en:"Where do you study Hungarian? At school?"},{me:"Say: No, I study here.",a:["nem itt tanulok"]},{them:"Nagyon jól beszélsz, tényleg, és gyorsan tanulsz!",en:"(said very fast) You speak really well and you learn fast!"},{me:"You didn't catch it. Say you don't understand.",a:["nem értem","bocsánat nem értem"]},{me:"Ask him to speak more slowly.",opts:["Lassabban, kérem!","Szívesen, kérem!","Viszlát, kérem!"],a:["Lassabban, kérem!"]}],
+ build:[["I speak English.","Angolul beszélek|Beszélek angolul"],["I speak a little Hungarian.","Egy kicsit beszélek magyarul|Beszélek egy kicsit magyarul"]]},
+{id:"l5",title:"5. At the café",
+ words:[["kérek","I'd like"],["kávé","coffee"],["víz","water"],["tej","milk"],["mennyibe kerül","how much is it"],["forint","forint"],["kártyával","by card"],["még valamit","anything else"]],
+ rule:["Ordering: add -t","The thing you ask for takes -t: kávé → kávét, tea → teát, víz → vizet. Example: Egy kávét kérek."],
+ talk:[{them:"Jó napot! Mit kér?",en:"Good day! What would you like? (formal)"},{me:"Say: I'd like a coffee.",a:["egy kávét kérek","kávét kérek","jó napot egy kávét kérek"]},{them:"Még valamit?",en:"Anything else?"},{me:"You also want a water.",a:["egy vizet kérek","igen egy vizet kérek","vizet kérek","egy vizet is kérek","igen egy vizet is kérek"]},{me:"Ask how much it is.",a:["mennyibe kerül"]},{them:"Ezer forint.",en:"One thousand forints."},{me:"Say you'll pay by card.",opts:["Kártyával fizetek.","Kártyát kérek.","Kártyával kérek tejet."],a:["Kártyával fizetek."]}],
+ build:[["I'd like a tea, please.","Egy teát kérek"],["No thank you, that's all.","Nem köszönöm ennyi"]]},
+{id:"l6",title:"6. Family",
+ words:[["férjem","my husband"],["nővérem","my older sister"],["bátyám","my older brother"],["kutya","dog"],["van","there is / have"],["nincs","there isn't / don't have"],["aranyos","cute, sweet"],["hány éves","how old"]],
+ rule:["Having things","Hungarian says \"there is my ...\": Van egy kutyám (I have a dog). Van kutyád? (Do you have a dog?) No: Nincs."],
+ talk:[{them:"Van testvéred?",en:"Do you have any siblings?"},{me:"Say: Yes, I have an older sister.",a:["igen van egy nővérem","van egy nővérem","igen van nővérem"]},{them:"És van kutyád?",en:"And do you have a dog?"},{me:"Say: Yes, I have a dog.",a:["igen van egy kutyám","van egy kutyám","igen van kutyám"]},{them:"De jó! Hány éves?",en:"How nice! How old is it?"},{me:"Say it is three.",opts:["Három éves.","Három forint.","Három vagyok."],a:["Három éves."]},{them:"Nagyon aranyos!",en:"Very cute!"}],
+ build:[["She is my older sister.","Ő a nővérem"],["I don't have a dog.","Nincs kutyám"]]}
+];
+const app=document.getElementById("app");
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const load=id=>+get("magyar-"+id,0)||0;
+let S=null;
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,cls){const b=el("button",text,cls);b.type="button";b.onclick=fn;return b}
+const clean=s=>s.normalize("NFC").toLowerCase().replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
+const plain=s=>clean(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function card(){const c=el("div",null,"card");app.append(c);return c}
+const meaning=(w,all)=>({type:"pick",q:"What does \u201c"+w[0]+"\u201d mean?",opts:mix([w[1],...mix(all.filter(x=>x!==w)).slice(0,2).map(x=>x[1])]),a:w[1]});
+const write=w=>({type:"type",q:"Type in Hungarian: "+w[1],a:[w[0]]});
+function makeQueue(n){
+ const l=LESSONS[n],before=LESSONS.slice(0,n).flatMap(x=>x.words),q=[];
+ if(n)q.push(...mix(before).slice(0,4).map(w=>({...write(w),tag:"Review of earlier lessons"})));
+ q.push({type:"words",items:l.words},...mix(l.words).map(w=>meaning(w,l.words)),{type:"rule",title:l.rule[0],text:l.rule[1]},{type:"talk",turns:l.talk},
+  ...l.build.map(([en,hu])=>({type:"order",q:"Build: "+en,alts:hu.split("|"),a:hu.split("|")[0].split(" "),bank:mix(hu.split("|")[0].split(" "))})),...mix(l.words).slice(0,5).map(write));
+ return q}
+function home(){
+ S=null;app.innerHTML="";
+ const miss=get("magyar-miss",[]);
+ if(miss.length){const c=card();c.append(el("h2","Your mistakes"),el("div",miss.length+" to fix","mut"),btn("Review them",()=>begin(null,mix(miss).slice(0,10)),"go"))}
+ LESSONS.forEach((l,n)=>{const c=card(),best=load(l.id),open=n===0||load(LESSONS[n-1].id)>=80;
+  c.append(el("h2",l.title),el("div",!open?"Locked. Score 80% on the lesson before.":best?"Best score: "+best+"%":"Not started yet","mut"));
+  if(open)c.append(btn(best?"Practise again":"Start",()=>begin(n,makeQueue(n)),"go"))});
+ const w=card(),d=el("details");d.append(el("summary","My word list (for your notebook)"));
+ LESSONS.forEach(l=>{d.append(el("h2",l.title));l.words.forEach(([h,e])=>{const r=el("div",null,"row");r.append(el("b",h),el("div",e,"mut"));d.append(r)})});w.append(d)
+}
+function begin(n,queue){S={n,queue,i:0,right:0,total:0,missed:[],review:false,t:0};draw()}
+function next(){S.i++;S.t=0;draw()}
+function typing(c,q,answers,done){
+ const inp=el("input");inp.setAttribute("aria-label",q);inp.autocapitalize="off";inp.autocomplete="off";
+ const keys=el("div",null,"chips");[..."áéíóöőúüű"].forEach(k=>keys.append(btn(k,()=>{inp.setRangeText(k,inp.selectionStart,inp.selectionEnd,"end");inp.focus()})));
+ const check=()=>{if(inp.disabled||!clean(inp.value))return;const ok=answers.some(a=>clean(a)===clean(inp.value));done(ok,!ok&&answers.some(a=>plain(a)===plain(inp.value))?"Almost: check your accent marks. ":"")};
+ inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check()}};
+ c.append(inp,keys,btn("Check",check,"go"));inp.focus()}
+function draw(){
+ app.innerHTML="";
+ if(S.i>=S.queue.length)return end();
+ const s=S.queue[S.i];
+ app.append(btn("← Lessons",home));
+ const bar=el("div",null,"bar"),f=el("i");f.style.width=S.i/S.queue.length*100+"%";bar.append(f);app.append(bar);
+ const c=card();if(S.review)c.append(el("div","Fixing your mistakes","mut"));else if(s.tag)c.append(el("div",s.tag,"mut"));
+ if(s.type==="words"){c.append(el("h2","New words"),el("p","Say each one aloud, then continue."));s.items.forEach(([h,e])=>{const r=el("div",null,"row");r.append(el("b",h),el("div",e,"mut"));c.append(r)});c.append(btn("Continue",next,"go"))}
+ if(s.type==="rule"){c.append(el("h2",s.title),el("p",s.text),btn("Continue",next,"go"))}
+ if(s.type==="talk")talk(c,s);
+ if(s.type==="pick"){c.append(el("h2",s.q));s.opts.forEach(o=>c.append(btn(o,()=>mark(c,s,o===s.a,s.a),"opt")))}
+ if(s.type==="order"){
+  const made=[];c.append(el("h2",s.q));const out=el("div",null,"chips"),bank=el("div",null,"chips");out.style.minHeight="46px";out.style.borderBottom="2px solid var(--line)";out.style.paddingBottom="8px";
+  s.bank.forEach(w=>{const b=btn(w,()=>{const t=btn(w,()=>{made.splice(made.indexOf(t),1);t.remove();b.disabled=false});made.push(t);out.append(t);b.disabled=true});bank.append(b)});
+  c.append(out,bank,btn("Check",()=>{if(made.length)mark(c,s,s.alts.includes(made.map(x=>x.textContent).join(" ")),s.a.join(" "))},"go"))}
+ if(s.type==="type"){c.append(el("h2",s.q));typing(c,s.q,s.a,(ok,hint)=>mark(c,s,ok,s.a[0],hint))}
+}
+// The conversation: shows the lines so far, then waits for your turn.
+function talk(c,s){
+ c.append(el("h2","Conversation"));
+ const line=(t,en,me)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));c.append(d);return d};
+ let i=0;
+ for(;i<s.turns.length;i++){const t=s.turns[i];
+  if(t.them){line(t.them,t.en);continue}
+  if(i<S.t){line(t.a[0].charAt(0).toUpperCase()+t.a[0].slice(1),null,true);continue}
+  break}
+ const t=s.turns[i];
+ if(!t){c.append(btn("Continue",next,"go"));return}
+ const box=el("div");box.append(el("p",t.me));c.append(box);
+ const done=(ok,hint)=>{box.querySelectorAll("button,input").forEach(x=>x.disabled=true);
+  const q={type:t.opts?"pick":"type",q:t.me+(i&&s.turns[i-1].them?" (after: "+s.turns[i-1].them+")":""),opts:t.opts,a:t.opts?t.a[0]:t.a};
+  score(q,ok);const fb=el("div",ok?"Helyes! (Correct)":(hint||"Not yet. ")+"Say: "+t.a[0],"fb"+(ok?"":" x"));fb.setAttribute("role","status");
+  const n=btn("Continue",()=>{S.t=i+1;draw()},"go");box.append(fb,n);n.focus()};
+ if(t.opts)mix(t.opts).forEach(o=>box.append(btn(o,()=>done(o===t.a[0]),"opt")));else typing(box,t.me,t.a,done);
+ box.scrollIntoView({block:"nearest"})}
+function score(q,ok){
+ if(!S.review){S.total++;if(ok)S.right++}
+ const miss=get("magyar-miss",[]).filter(m=>m.q!==q.q);
+ if(!ok){S.missed.push(q);miss.push(q)}
+ put("magyar-miss",miss.slice(-40))}
+function mark(c,s,ok,answer,hint){
+ c.querySelectorAll("button,input").forEach(x=>x.disabled=true);score(s,ok);
+ const fb=el("div",ok?"Helyes! (Correct)":(hint||"Not yet. ")+"Answer: "+answer,"fb"+(ok?"":" x"));fb.setAttribute("role","status");
+ const n=btn("Continue",next,"go");c.append(fb,n);n.focus()}
+function end(){
+ if(S.missed.length){S.queue=S.missed;S.missed=[];S.i=0;S.review=true;return draw()}
+ const sc=Math.round(S.right/S.total*100),c=card();
+ if(S.n!=null)put("magyar-"+LESSONS[S.n].id,Math.max(load(LESSONS[S.n].id),sc));
+ c.append(el("h2","First-try score: "+sc+"%"),el("p",S.n==null?"Mistakes fixed.":sc>=80?"Lesson passed. The next one is open.":"Run it again. You need 80% to unlock the next one."),btn("Back to lessons",home,"go"))}
+window.claude?.hot?.snapshot(()=>S);
+function boot(d){if(d&&d.queue&&d.t!=null){S=d;draw()}else home()}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data)
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"&&!window.claude)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>
