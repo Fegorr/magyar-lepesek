@@ -25,7 +25,7 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid v
 <body>
 <main>
 <h1>Magyar lépések</h1>
-<div class="mut">Small steps, one lesson at a time · version 22</div>
+<div class="mut">Small steps, one lesson at a time · version 23</div>
 <div id="app"></div>
 </main>
 <script>
@@ -189,7 +189,7 @@ function makeQuiz(k){
  const replies=mix(ls.flatMap(l=>l.talk.map((t,i)=>({t,before:l.talk[i-1]})).filter(x=>x.t.me&&!x.t.opts))).slice(0,3)
   .map(({t,before})=>({type:"type",q:(before&&before.them?"They say: \u201c"+before.them+"\u201d ":"")+t.me,a:t.a}));
  const build=mix(ls.flatMap(l=>l.build)).slice(0,2).map(([en,hu])=>({type:"order",q:"Build: "+en,alts:hu.split("|"),a:hu.split("|")[0].split(" "),bank:mix(hu.split("|")[0].split(" "))}));
- const oralReplies=canSpeak?replies.map(r=>({...r,type:"say",mode:"s",q:r.q.replace(/^They say: \u201c.*?\u201d /,""),them:(r.q.match(/^They say: \u201c(.*?)\u201d /)||[])[1]})):replies.map(r=>({...r,mode:"w"}));
+ const oralReplies=canSpeak&&!onPhone?replies.map(r=>({...r,type:"say",mode:"s",q:r.q.replace(/^They say: \u201c.*?\u201d /,""),them:(r.q.match(/^They say: \u201c(.*?)\u201d /)||[])[1]})):replies.map(r=>({...r,mode:"w"}));
  const written=[...rest.slice(0,3).map(w=>meaning(w,words)),...rest.slice(3,7).map(write),...build,...mix(old).slice(0,2).map(write)].map(x=>({...x,mode:"w"}));
  return personal(mix([...listen.map(x=>({...x,mode:"s"})),...oralReplies,...written]))}
 function quiz(k){S={n:null,quiz:k,queue:makeQuiz(k),i:0,right:0,total:0,missed:[],review:false,t:0};draw()}
@@ -241,7 +241,7 @@ function spokenQueue(n){
  q.push({type:"words",items:l.words},...mix(l.words.filter(w=>sound(w[0]))).slice(0,5).map(listen),...mix(l.words).slice(0,6).map(say),{type:"talk",turns:l.talk},
   ...l.build.map(([en,hu])=>({type:"say",q:"Say the whole sentence: "+en,a:hu.split("|")})));
  return personal(q.map(x=>({...x,mode:"s"})))}
-const passed=n=>load(LESSONS[n].id)>=PASS&&(!canSpeak||load(LESSONS[n].id+"s")>=PASS);
+const passed=n=>load(LESSONS[n].id)>=PASS&&(!canSpeak||onPhone||load(LESSONS[n].id+"s")>=PASS);
 function home(){
  S=null;app.innerHTML="";
  const miss=get("magyar-miss",[]);
@@ -256,9 +256,9 @@ function home(){
   let ready=true;
   LESSONS.slice(sec.from,sec.to).forEach((l,j)=>{const n=sec.from+j,c=card(),w=load(l.id),s=load(l.id+"s"),open=j===0||passed(n-1);
    if(!passed(n))ready=false;
-   c.append(el("h2",l.title),el("div",!open?"Locked. Pass the lesson before"+(canSpeak?", written and spoken.":"."):"Written: "+(w?w+"%":"not done")+(canSpeak?" \u00b7 Spoken: "+(s?s+"%":"not done"):""),"mut"));
+   c.append(el("h2",l.title),el("div",!open?"Locked. Pass the lesson before"+(canSpeak&&!onPhone?", written and spoken.":"."):"Written: "+(w?w+"%":"not done")+(canSpeak&&!onPhone?" \u00b7 Spoken: "+(s?s+"%":"not done"):""),"mut"));
    if(open){c.append(btn("\u270d\ufe0f Written",()=>begin(n,makeQueue(n).map(x=>({...x,mode:"w"})),"w"),"go"));
-    if(canSpeak)c.append(btn("\ud83c\udfa4 Spoken",()=>begin(n,spokenQueue(n),"s"),"go"))}});
+    if(canSpeak)c.append(btn(onPhone?"\ud83c\udfa4 Spoken practice (not scored)":"\ud83c\udfa4 Spoken",()=>begin(n,spokenQueue(n),"s"),"go"))}});
   const c=card(),best=load("quiz"+k);
   c.append(el("h2","Section "+(k+1)+" quiz"),el("div",best>=PASS?"Passed: "+best+"%":!ready?"Pass every lesson in this section to open it.":best?"Best so far: "+best+"%. You need "+PASS+"%.":"Ready. You need "+PASS+"%.","mut"));
   if(ready||best>=PASS)c.append(btn(best?"Take it again":"Start quiz",()=>quiz(k),"go"));
@@ -329,6 +329,7 @@ function end(){
  if(S.missed.length){S.queue=S.missed;S.missed=[];S.i=0;S.review=true;return draw()}
  const sc=Math.round(S.right/S.total*100),c=card();
  const key=S.n==null?"":LESSONS[S.n].id+(S.kind==="s"?"s":"");
+ if(onPhone&&S.kind==="s"){c.append(el("h2","Practice done"),el("p","This one is not scored on iPhone. Pass the written part to move on."),btn("Back to lessons",home,"go"));return}
  if(key)put("magyar-"+key,Math.max(load(key),sc));
  c.append(el("h2","First-try score: "+sc+"%"),el("p",S.n==null?"Mistakes fixed.":sc>=80?(passed(S.n)?"Lesson passed. The next one is open.":"Passed. Now do the "+(S.kind==="s"?"written":"spoken")+" part to open the next one."):"Run it again. You need 80% to unlock the next one."),btn("Back to lessons",home,"go"))}
 window.claude?.hot?.snapshot(()=>S);
