@@ -176,6 +176,26 @@ function talkMode(){
    try{r.start()}catch(e){note.textContent=micProblem(e.name)}},"go"));
   box.append(inp,btn("Send",send),note,fix);c.append(box);box.scrollIntoView({block:"nearest"})};
  ask(0)}
+// Sections work like a path: finish the lessons, then pass the quiz to open the next section.
+const SECTIONS=[{title:"Meeting people",from:0,to:4},{title:"At the café and family",from:4,to:6},{title:"My day and what I like",from:6,to:8},{title:"Shopping and my story",from:8,to:10}];
+const PASS=80;
+const sound=w=>{const k=clean(w),f=SOUND[k];return VOICE[k]||(f?"https://upload.wikimedia.org/wikipedia/commons/transcoded/"+f[1]+"/"+f[1].split("/").pop()+".mp3":"")};
+function makeQuiz(k){
+ const sec=SECTIONS[k],ls=LESSONS.slice(sec.from,sec.to),words=ls.flatMap(l=>l.words),old=LESSONS.slice(0,sec.from).flatMap(l=>l.words);
+ const pool=mix(words),heard=pool.filter(w=>sound(w[0])).slice(0,3),rest=pool.filter(w=>!heard.includes(w));
+ const listen=heard.map(w=>({...meaning(w,words),type:"listen",q:"Listen. What does it mean?",say:w[0]}));
+ const replies=mix(ls.flatMap(l=>l.talk.map((t,i)=>({t,before:l.talk[i-1]})).filter(x=>x.t.me&&!x.t.opts))).slice(0,3)
+  .map(({t,before})=>({type:"type",q:(before&&before.them?"They say: \u201c"+before.them+"\u201d ":"")+t.me,a:t.a}));
+ const build=mix(ls.flatMap(l=>l.build)).slice(0,2).map(([en,hu])=>({type:"order",q:"Build: "+en,alts:hu.split("|"),a:hu.split("|")[0].split(" "),bank:mix(hu.split("|")[0].split(" "))}));
+ return personal(mix([...listen,...rest.slice(0,3).map(w=>meaning(w,words)),...rest.slice(3,7).map(write),...replies,...build,...mix(old).slice(0,2).map(write)]))}
+function quiz(k){S={n:null,quiz:k,queue:makeQuiz(k),i:0,right:0,total:0,missed:[],review:false,t:0};draw()}
+function quizEnd(){
+ const sc=Math.round(S.right/S.total*100),c=card(),ok=sc>=PASS,k=S.quiz;
+ put("magyar-quiz"+k,Math.max(load("quiz"+k),sc));
+ c.append(el("h2","Quiz score: "+sc+"%"),el("p",ok?(k+1<SECTIONS.length?"Passed. The next section is open.":"Passed. You finished every section."):"Not passed yet. You need "+PASS+"%. Practise the lessons, then try again."));
+ S.missed.forEach(q=>{const r=el("div",null,"row");r.append(el("div",q.say||q.q,"mut"),el("b",Array.isArray(q.a)&&q.type==="order"?q.a.join(" "):Array.isArray(q.a)?q.a[0]:q.a));c.append(r)});
+ if(!ok)c.append(btn("Try the quiz again",()=>quiz(k),"go"));
+ c.append(btn("Back to lessons",home,ok?"go":""))}
 function home(){
  S=null;app.innerHTML="";
  const miss=get("magyar-miss",[]);
@@ -183,9 +203,19 @@ function home(){
   c.append(el("h2","Your name"),el("div","Lessons use it in place of Anna. It stays on this device.","mut"),inp,btn("Save",()=>{put("magyar-name",inp.value.trim());ok.textContent="Saved."}),ok)}
  if(miss.length){const c=card();c.append(el("h2","Your mistakes"),el("div",miss.length+" to fix","mut"),btn("Review them",()=>begin(null,mix(miss).slice(0,10)),"go"))}
  {const c=card();c.append(el("h2","Talk with Péter"),el("div","A spoken conversation using Lessons 1 to 4.","mut"),btn("Start talking",talkMode,"go"))}
- LESSONS.forEach((l,n)=>{const c=card(),best=load(l.id),open=n===0||load(LESSONS[n-1].id)>=80;
-  c.append(el("h2",l.title),el("div",!open?"Locked. Score 80% on the lesson before.":best?"Best score: "+best+"%":"Not started yet","mut"));
-  if(open)c.append(btn(best?"Practise again":"Start",()=>begin(n,makeQueue(n)),"go"))});
+ let unlocked=true;
+ SECTIONS.forEach((sec,k)=>{
+  app.append(el("h2","Section "+(k+1)+": "+sec.title));
+  if(!unlocked){const c=card();c.append(el("div","Locked. Pass the Section "+k+" quiz first.","mut"));return}
+  let ready=true;
+  LESSONS.slice(sec.from,sec.to).forEach((l,j)=>{const n=sec.from+j,c=card(),best=load(l.id),open=j===0||load(LESSONS[n-1].id)>=PASS;
+   if(best<PASS)ready=false;
+   c.append(el("h2",l.title),el("div",!open?"Locked. Score "+PASS+"% on the lesson before.":best?"Best score: "+best+"%":"Not started yet","mut"));
+   if(open)c.append(btn(best?"Practise again":"Start",()=>begin(n,makeQueue(n)),"go"))});
+  const c=card(),best=load("quiz"+k);
+  c.append(el("h2","Section "+(k+1)+" quiz"),el("div",best>=PASS?"Passed: "+best+"%":!ready?"Score "+PASS+"% on every lesson in this section to open it.":best?"Best so far: "+best+"%. You need "+PASS+"%.":"Ready. You need "+PASS+"%.","mut"));
+  if(ready||best>=PASS)c.append(btn(best?"Take it again":"Start quiz",()=>quiz(k),"go"));
+  unlocked=best>=PASS});
  const w=card(),d=el("details");d.append(el("summary","My word list (for your notebook)"));
  LESSONS.forEach(l=>{d.append(el("h2",l.title));l.words.forEach(([h,e])=>{const r=el("div",null,"row");r.append(el("b",h),el("div",e,"mut"),hear(h));d.append(r)})});w.append(d)
 }
@@ -216,6 +246,8 @@ function draw(){
  if(s.type==="rule"){c.append(el("h2",s.title),el("p",s.text),btn("Continue",next,"go"))}
  if(s.type==="talk")talk(c,s);
  if(s.type==="pick"){c.append(el("h2",s.q));s.opts.forEach(o=>c.append(btn(o,()=>mark(c,s,o===s.a,s.a),"opt")))}
+ if(s.type==="listen"){const p=new Audio(sound(s.say));const play=r=>{p.defaultPlaybackRate=p.playbackRate=r;p.currentTime=0;p.play().catch(()=>p.load())};
+  c.append(el("h2",s.q),btn("\u25b6 Play",()=>play(1)),btn("\ud83d\udc22 Slow",()=>play(.7)));s.opts.forEach(o=>c.append(btn(o,()=>mark(c,s,o===s.a,s.say+" = "+s.a),"opt")))}
  if(s.type==="order"){
   const made=[];c.append(el("h2",s.q));const out=el("div",null,"chips"),bank=el("div",null,"chips");out.style.minHeight="46px";out.style.borderBottom="2px solid var(--line)";out.style.paddingBottom="8px";
   s.bank.forEach(w=>{const b=btn(w,()=>{const t=btn(w,()=>{made.splice(made.indexOf(t),1);t.remove();b.disabled=false});made.push(t);out.append(t);b.disabled=true});bank.append(b)});
@@ -250,6 +282,7 @@ function mark(c,s,ok,answer,hint){
  const fb=el("div",ok?"Helyes! (Correct)":(hint||"Not yet. ")+"Answer: "+answer,"fb"+(ok?"":" x"));fb.setAttribute("role","status");
  const n=btn("Continue",next,"go");c.append(fb);if(s.type==="type")c.append(hear(answer));c.append(n);n.focus()}
 function end(){
+ if(S.quiz!=null)return quizEnd();
  if(S.missed.length){S.queue=S.missed;S.missed=[];S.i=0;S.review=true;return draw()}
  const sc=Math.round(S.right/S.total*100),c=card();
  if(S.n!=null)put("magyar-"+LESSONS[S.n].id,Math.max(load(LESSONS[S.n].id),sc));
