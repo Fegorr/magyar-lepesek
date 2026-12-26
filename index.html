@@ -201,16 +201,23 @@ function quizEnd(){
 const played=new Set(),realPlay=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){played.add(this);return realPlay.call(this)};
 let hearing=null;
+// iPhone Safari can stay on "Listening" forever, so we take the words as they arrive and set our own time limits.
 function listen(note,onText,onFail,again){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(hearing){hearing.onresult=hearing.onerror=hearing.onend=null;try{hearing.abort()}catch(e){}}
+ if(hearing){hearing.onresult=hearing.onerror=hearing.onend=null;clearTimeout(hearing.t);try{hearing.abort()}catch(e){}}
  played.forEach(a=>a.pause());played.clear();
- const r=hearing=new SR();let got=false;r.lang="hu-HU";note.textContent="Listening\u2026";
- const fail=code=>{got=true;if(code==="aborted"&&!again){note.textContent="One moment\u2026";setTimeout(()=>{if(note.isConnected&&hearing===r)listen(note,onText,onFail,true)},500);return}
+ const r=hearing=new SR();let over=false,text="";r.lang="hu-HU";r.interimResults=true;note.textContent="Listening\u2026";
+ const close_=()=>{over=true;clearTimeout(r.t);r.onresult=r.onerror=r.onend=null;try{r.abort()}catch(e){}};
+ const finish=()=>{if(over)return;close_();if(!note.isConnected)return;if(text){note.textContent="";onText(text)}else{note.textContent="The mic heard nothing. Tap Speak to try again.";onFail&&onFail()}};
+ const fail=code=>{if(over)return;if(text)return finish();close_();
+  if(code==="aborted"&&!again){note.textContent="One moment\u2026";setTimeout(()=>{if(note.isConnected&&hearing===r)listen(note,onText,onFail,true)},500);return}
   note.textContent=micProblem(code).replace(" You can type instead.","")+" Tap Speak to try again.";onFail&&onFail()};
- r.onresult=e=>{got=true;note.textContent="";onText(e.results[0][0].transcript)};
+ r.onresult=e=>{const all=[...e.results];text=all.map(x=>x[0].transcript).join(" ").replace(/\s+/g," ").trim();
+  clearTimeout(r.t);if(all.length&&all.every(x=>x.isFinal))return finish();
+  note.textContent="Hearing: "+text;r.t=setTimeout(finish,1800)};
  r.onerror=e=>fail(e.error);
- r.onend=()=>{if(!got){note.textContent="Nothing heard. Tap Speak, wait a second, then talk.";onFail&&onFail()}};
+ r.onend=finish;
+ r.t=setTimeout(finish,8000);
  try{r.start()}catch(e){fail(e.name)}}
 const canSpeak=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 const heardForm=s=>plain(String(s)).replace(/[-,;:]/g," ").replace(/\b1\b/g,"egy").replace(/\b3\b/g,"harom").replace(/\b1000\b/g,"ezer").replace(/\b800\b/g,"nyolcszaz").replace(/sz/g,"s").replace(/\s+/g," ").trim();
@@ -224,7 +231,7 @@ function speaking(c,answers,done){
    if(answers.some(a=>heardForm(a)===got))return finish(true);
    tries++;note.textContent="I heard \u201c"+said+"\u201d. That isn't it yet. Try again.";
    if(tries>2||answers.some(a=>close(heardForm(a),got)))extra.append(btn("I said it right, the phone misheard",()=>finish(true)))},
-  ()=>{if(++fails===2)extra.append(btn("The mic isn't working, type instead",()=>{speak.remove();extra.innerHTML="";note.textContent="";typing(extra,"Your answer",answers,finish)}))}),"go");
+  ()=>{if(++fails===1)extra.append(btn("The mic isn't working, type instead",()=>{speak.remove();extra.innerHTML="";note.textContent="";typing(extra,"Your answer",answers,finish)}))}),"go");
  c.append(speak,note,extra,btn("I don't know, show me",()=>finish(false)))}
 // Their line as sound only. Lines with no recording yet are shown as text.
 function soundOnly(t){const src=sound(t),d=el("div",null,"b");if(!src){d.append(el("b",t),el("div","No recording yet.","mut"));return d}
