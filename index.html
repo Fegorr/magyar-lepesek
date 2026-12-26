@@ -61,7 +61,27 @@ const LESSONS=[
  words:[["férjem","my husband"],["nővérem","my older sister"],["bátyám","my older brother"],["kutya","dog"],["van","there is / have"],["nincs","there isn't / don't have"],["aranyos","cute, sweet"],["hány éves","how old"]],
  rule:["Having things","Hungarian says \"there is my ...\": Van egy kutyám (I have a dog). Van kutyád? (Do you have a dog?) No: Nincs."],
  talk:[{them:"Van testvéred?",en:"Do you have any siblings?"},{me:"Say: Yes, I have an older sister.",a:["igen van egy nővérem","van egy nővérem","igen van nővérem"]},{them:"És van kutyád?",en:"And do you have a dog?"},{me:"Say: Yes, I have a dog.",a:["igen van egy kutyám","van egy kutyám","igen van kutyám"]},{them:"De jó! Hány éves?",en:"How nice! How old is it?"},{me:"Say it is three.",opts:["Három éves.","Három forint.","Három vagyok."],a:["Három éves."]},{them:"Nagyon aranyos!",en:"Very cute!"}],
- build:[["She is my older sister.","Ő a nővérem"],["I don't have a dog.","Nincs kutyám"]]}
+ build:[["She is my older sister.","Ő a nővérem"],["I don't have a dog.","Nincs kutyám"]]},
+{id:"l7",title:"7. My day",
+ words:[["reggel","in the morning"],["este","in the evening"],["ma","today"],["dolgozom","I work"],["iszom","I drink"],["eszem","I eat"],["megyek","I go"],["hazamegyek","I go home"]],
+ rule:["Time first","Put the time first: Reggel kávét iszom (In the morning I drink coffee). Ma dolgozom (Today I work)."],
+ talk:[{them:"Mit csinálsz reggel?",en:"What do you do in the morning?"},{me:"Say: In the morning I drink coffee.",a:["reggel kávét iszom"]},{them:"És ma dolgozol?",en:"And are you working today?"},{me:"Say: Yes, today I'm working.",a:["igen ma dolgozom"]},{them:"Hol dolgozol?",en:"Where do you work?"},{me:"Say: I work in Budapest.",a:["budapesten dolgozom"]},{them:"És este?",en:"And in the evening?"},{me:"Say: In the evening I go home.",a:["este hazamegyek"]}],
+ build:[["In the morning I eat at home.","Reggel otthon eszem"],["Today I work in Budapest.","Ma Budapesten dolgozom"]]},
+{id:"l8",title:"8. Likes and wants",
+ words:[["szeretem","I like it"],["szeretnék","I would like to"],["akarok","I want"],["tudok","I can"],["inni","to drink"],["enni","to eat"],["tanulni","to learn"],["beszélni","to speak"]],
+ rule:["Two verbs together","The second verb ends in -ni: Szeretnék inni (I'd like to drink). Tudok magyarul beszélni (I can speak Hungarian)."],
+ talk:[{them:"Szereted a kávét?",en:"Do you like coffee?"},{me:"Say: Yes, I like coffee.",a:["igen szeretem a kávét","igen szeretem"]},{them:"Mit szeretnél inni?",en:"What would you like to drink?"},{me:"Say: I'd like to drink water.",a:["vizet szeretnék inni"]},{them:"Tudsz magyarul beszélni?",en:"Can you speak Hungarian?"},{me:"Say: Yes, a little.",a:["igen egy kicsit","igen egy kicsit tudok"]},{them:"Mit akarsz most?",en:"What do you want now?"},{me:"Say: I want to learn.",a:["tanulni akarok"]}],
+ build:[["I'd like to drink a coffee.","Egy kávét szeretnék inni"],["I can speak Hungarian a little.","Egy kicsit tudok magyarul beszélni"]]},
+{id:"l9",title:"9. Shopping",
+ words:[["bolt","shop"],["kenyér","bread"],["alma","apple"],["sajt","cheese"],["két","two (before a thing)"],["három","three"],["drága","expensive"],["olcsó","cheap"]],
+ rule:["Numbers and -t","After a number the thing stays singular: két alma (two apples). When you ask for it, add -t: kenyeret, almát, sajtot."],
+ talk:[{them:"Jó napot! Tessék?",en:"Good day! Yes, please?"},{me:"Say: I'd like a bread.",a:["egy kenyeret kérek","jó napot egy kenyeret kérek"]},{them:"Még valamit?",en:"Anything else?"},{me:"Say: Two apples too.",a:["két almát is kérek","igen két almát is kérek"]},{them:"Sajtot is?",en:"Cheese too?"},{me:"Say: No, thank you.",a:["nem köszönöm"]},{me:"Ask how much it is.",a:["mennyibe kerül"]},{them:"Nyolcszáz forint.",en:"Eight hundred forints."},{me:"Say you'll pay by card.",a:["kártyával fizetek"]}],
+ build:[["The cheese is very expensive.","A sajt nagyon drága"],["The apple is cheap in this shop.","Ebben a boltban olcsó az alma|Az alma olcsó ebben a boltban"]]},
+{id:"l10",title:"10. Tell your story",
+ words:[["és","and"],["de","but"],["mert","because"],["miért","why"],["most","now"],["nagyon","very"],["mindent","everything"],["otthon","at home"]],
+ rule:["Join your sentences","és (and), de (but), mert (because) turn short sentences into real speech: Egy kicsit beszélek, de most tanulok."],
+ talk:[{them:"Mesélj magadról!",en:"Tell me about yourself!"},{me:"Say: I'm Anna and I came from Nigeria.",a:["anna vagyok és nigériából jöttem"]},{them:"Hol laksz most?",en:"Where do you live now?"},{me:"Say: Now I live and work in Budapest.",a:["most budapesten lakom és dolgozom"]},{them:"Beszélsz magyarul?",en:"Do you speak Hungarian?"},{me:"Say: A little, but now I'm learning.",a:["egy kicsit de most tanulok"]},{them:"Miért tanulsz magyarul?",en:"Why are you learning Hungarian?"},{me:"Say: Because I live here.",a:["mert itt lakom"]},{them:"Nagyon ügyes vagy!",en:"You're very clever!"},{me:"Thank them.",a:["köszönöm","köszönöm szépen"]}],
+ build:[["I speak a little but I don't understand everything.","Egy kicsit beszélek de nem értek mindent"],["I'm learning because I live here.","Azért tanulok mert itt lakom"]]}
 ];
 const app=document.getElementById("app");
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
