@@ -163,19 +163,16 @@ function talkMode(){
    note.textContent="I got \u201c"+said+"\u201d. "+(missed.length?"I didn't catch: "+missed.join(", ")+". ":"The word order or an extra word threw me. ")+(tries>1?"You could say: "+model+".":"Try again.");inp.value=""};
   inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(SR)box.append(btn("\ud83c\udfa4 Speak",()=>{const r=new SR();r.lang="hu-HU";note.textContent="Listening\u2026";
-   r.onresult=e=>{const said=e.results[0][0].transcript;note.textContent="";fix.innerHTML="";
+  const typed=()=>{if(!inp.isConnected)box.append(el("div","Or type it:","mut"),inp,btn("Send",send))};
+  if(SR)box.append(btn("\ud83c\udfa4 Speak",()=>listen(note,said=>{fix.innerHTML="";
     if(i!==0){inp.value=said;send();return}
     // Names are often misheard, so check the name before accepting it.
     const nm=myName(),p=plain(said),names=nm?[plain(nm),plain(nm).replace(/^s(?!z)/,"sz")]:[];
     const hit=names.find(x=>(" "+p+" ").includes(" "+x+" "));
     if(hit){inp.value=p.replace(hit,nm);send();return}
     if(!nm){inp.value=said;send();return}
-    note.textContent="I heard \u201c"+said+"\u201d. "+"I didn't catch your name.";
-    if(nm)fix.append(btn("I said: "+nm+" vagyok",()=>{inp.value=nm+" vagyok";send()}),btn("Try again",()=>{fix.innerHTML="";note.textContent=""}));};
-   r.onerror=e=>note.textContent=micProblem(e.error);
-   r.onend=()=>{if(note.textContent==="Listening\u2026")note.textContent="Nothing heard. Try again."};
-   try{r.start()}catch(e){note.textContent=micProblem(e.name)}},"go"));
+    note.textContent="I heard \u201c"+said+"\u201d. I didn't catch your name.";
+    fix.append(btn("I said: "+nm+" vagyok",()=>{inp.value=nm+" vagyok";send()}),btn("Try again",()=>{fix.innerHTML="";note.textContent=""}))},typed),"go"));
   if(SR)box.append(note,fix,btn("I don't know, show me",()=>{words.forEach(x=>x.style.display="");note.textContent="You could say: "+model+". Now say it aloud."}));else box.append(inp,btn("Send",send),note,fix);c.append(box);box.scrollIntoView({block:"nearest"})};
  ask(0)}
 // Sections work like a path: finish the lessons, then pass the quiz to open the next section.
@@ -200,6 +197,21 @@ function quizEnd(){
  S.missed.forEach(q=>{const r=el("div",null,"row");r.append(el("div",q.say||q.q,"mut"),el("b",Array.isArray(q.a)&&q.type==="order"?q.a.join(" "):Array.isArray(q.a)?q.a[0]:q.a));c.append(r)});
  if(!ok)c.append(btn("Try the quiz again",()=>quiz(k),"go"));
  c.append(btn("Back to lessons",home,ok?"go":""))}
+// iPhone cuts the microphone off if sound is playing or an earlier session is still open.
+const played=new Set(),realPlay=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){played.add(this);return realPlay.call(this)};
+let hearing=null;
+function listen(note,onText,onFail,again){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(hearing){hearing.onresult=hearing.onerror=hearing.onend=null;try{hearing.abort()}catch(e){}}
+ played.forEach(a=>a.pause());played.clear();
+ const r=hearing=new SR();let got=false;r.lang="hu-HU";note.textContent="Listening\u2026";
+ const fail=code=>{got=true;if(code==="aborted"&&!again){note.textContent="One moment\u2026";setTimeout(()=>{if(note.isConnected&&hearing===r)listen(note,onText,onFail,true)},500);return}
+  note.textContent=micProblem(code).replace(" You can type instead.","")+" Tap Speak to try again.";onFail&&onFail()};
+ r.onresult=e=>{got=true;note.textContent="";onText(e.results[0][0].transcript)};
+ r.onerror=e=>fail(e.error);
+ r.onend=()=>{if(!got){note.textContent="Nothing heard. Tap Speak, wait a second, then talk.";onFail&&onFail()}};
+ try{r.start()}catch(e){fail(e.name)}}
 const canSpeak=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 const heardForm=s=>plain(String(s)).replace(/[-,;:]/g," ").replace(/\b1\b/g,"egy").replace(/\b3\b/g,"harom").replace(/\b1000\b/g,"ezer").replace(/\b800\b/g,"nyolcszaz").replace(/sz/g,"s").replace(/\s+/g," ").trim();
 function close(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[b.length]/Math.max(a.length,b.length,1)>=.75}
@@ -207,15 +219,12 @@ function close(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;
 function speaking(c,answers,done){
  const note=el("div","","mut"),extra=el("div");note.setAttribute("role","status");let tries=0,over=false;
  const finish=ok=>{if(over)return;over=true;done(ok)};
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- const speak=btn("\ud83c\udfa4 Speak",()=>{const r=new SR();r.lang="hu-HU";note.textContent="Listening\u2026";
-  r.onresult=e=>{const said=e.results[0][0].transcript,got=heardForm(said);extra.innerHTML="";
+ let fails=0;
+ const speak=btn("\ud83c\udfa4 Speak",()=>listen(note,said=>{const got=heardForm(said);extra.innerHTML="";
    if(answers.some(a=>heardForm(a)===got))return finish(true);
    tries++;note.textContent="I heard \u201c"+said+"\u201d. That isn't it yet. Try again.";
-   if(tries>2||answers.some(a=>close(heardForm(a),got)))extra.append(btn("I said it right, the phone misheard",()=>finish(true)))};
-  r.onerror=e=>note.textContent=micProblem(e.error).replace(" You can type instead.","");
-  r.onend=()=>{if(note.textContent==="Listening\u2026")note.textContent="Nothing heard. Try again."};
-  try{r.start()}catch(e){note.textContent=micProblem(e.name).replace(" You can type instead.","")}},"go");
+   if(tries>2||answers.some(a=>close(heardForm(a),got)))extra.append(btn("I said it right, the phone misheard",()=>finish(true)))},
+  ()=>{if(++fails===2)extra.append(btn("The mic isn't working, type instead",()=>{speak.remove();extra.innerHTML="";note.textContent="";typing(extra,"Your answer",answers,finish)}))}),"go");
  c.append(speak,note,extra,btn("I don't know, show me",()=>finish(false)))}
 // Their line as sound only. Lines with no recording yet are shown as text.
 function soundOnly(t){const src=sound(t),d=el("div",null,"b");if(!src){d.append(el("b",t),el("div","No recording yet.","mut"));return d}
