@@ -96,9 +96,20 @@ const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)
 // Real speakers: recordings from Wikimedia Commons (CC licences, credit via the "source" link). Forvo is the fallback.
 const SOUND={"szia":["Hu-szia.ogg","d/df/Hu-szia.ogg"],"vagy":["Hu-vagy.ogg","5/5f/Hu-vagy.ogg"],"igen":["Hu-igen.ogg","a/ab/Hu-igen.ogg"],"nem":["Hu-nem.ogg","8/82/Hu-nem.ogg"],"diák":["Hu-diák.ogg","5/56/Hu-di%C3%A1k.ogg"],"tanár":["Hu-tanár.ogg","6/67/Hu-tan%C3%A1r.ogg"],"hol":["Hu-hol.ogg","6/61/Hu-hol.ogg"],"vagyok":["Hu-vagyok.ogg","1/16/Hu-vagyok.ogg"],"szívesen":["Hu-szívesen.ogg","6/6a/Hu-sz%C3%ADvesen.ogg"],"köszönöm":["Hu-köszönöm.ogg","4/4a/Hu-k%C3%B6sz%C3%B6n%C3%B6m.ogg"],"angolul":["Hu-angolul.ogg","c/cd/Hu-angolul.ogg"],"egy kicsit":["Hu-egy kicsit.ogg","9/9f/Hu-egy_kicsit.ogg"],"itt":["Hu-itt.ogg","9/92/Hu-itt.ogg"],"forint":["Hu-forint.ogg","a/a8/Hu-forint.ogg"],"víz":["Hu-víz.ogg","a/a6/Hu-v%C3%ADz.ogg"],"aranyos":["Hu-aranyos.ogg","7/7d/Hu-aranyos.ogg"],"nincs":["Hu-nincs.ogg","d/d1/Hu-nincs.ogg"],"reggel":["Hu-reggel.ogg","7/70/Hu-reggel.ogg"],"este":["Hu-este.ogg","7/72/Hu-este.ogg"],"ma":["Hu-ma.ogg","8/8e/Hu-ma.ogg"],"van":["Hu-van.ogg","1/1b/Hu-van.ogg"],"tudok":["Hu-tudok.ogg","a/a4/Hu-tudok.ogg"],"szeretnék":["Hu-szeretnék.ogg","f/f1/Hu-szeretn%C3%A9k.ogg"],"kutya":["Hu-kutya.ogg","5/59/Hu-kutya.ogg"],"alma":["Hu-alma.ogg","1/15/Hu-alma.ogg"],"sajt":["Hu-sajt.ogg","2/28/Hu-sajt.ogg"],"három":["Hu-három.ogg","3/39/Hu-h%C3%A1rom.ogg"],"drága":["Hu-drága.ogg","6/65/Hu-dr%C3%A1ga.ogg"],"de":["Hu-de.ogg","f/fc/Hu-de.ogg"],"és":["Hu-és.ogg","6/69/Hu-%C3%A9s.ogg"],"mert":["Hu-mert.ogg","2/2b/Hu-mert.ogg"],"két":["Hu-két.ogg","8/88/Hu-k%C3%A9t.ogg"],"most":["Hu-most.ogg","f/fe/Hu-most.ogg"],"nagyon":["Hu-nagyon.ogg","9/97/Hu-nagyon.ogg"],"miért":["Hu-miért.ogg","f/f0/Hu-mi%C3%A9rt.ogg"],"mindent":["Hu-mindent.ogg","5/56/Hu-mindent.ogg"],"otthon":["Hu-otthon.ogg","b/bc/Hu-otthon.ogg"],"kenyér":["LL-Q9067 (hun)-Beaudine Wilson-kenyér.wav","1/15/LL-Q9067_(hun)-Beaudine_Wilson-keny%C3%A9r.wav"],"kávé":["LL-Q9067 (hun)-Beaudine Wilson-kávé.wav","3/35/LL-Q9067_(hun)-Beaudine_Wilson-k%C3%A1v%C3%A9.wav"],"tej":["LL-Q9067 (hun)-Beaudine Wilson-tej.wav","b/b6/LL-Q9067_(hun)-Beaudine_Wilson-tej.wav"]};
 // Our own voice files (ElevenLabs). Keys are the cleaned lines.
-const VOICE=Object.fromEntries(["Szia.", "Sziasztok.", "Jó reggelt.", "Jó napot.", "Jó estét.", "Viszlát.", "Köszönöm.", "Szívesen.", "Tessék, a kávé.", "Szívesen. Viszlát!", "Jó napot kívánok.", "Jó estét köszönöm.", "Vagyok.", "Vagy.", "Igen.", "Nem.", "Diák.", "Tanár.", "Örvendek.", "Én is."].map((s,i)=>[clean(s),"audio/"+String(i+1).padStart(3,"0")+".mp3"]));
+const VOICE=Object.fromEntries(["Szia.", "Sziasztok.", "Jó reggelt.", "Jó napot.", "Jó estét.", "Viszlát.", "Köszönöm.", "Szívesen.", "Tessék, a kávé.", "Szívesen. Viszlát!", "Jó napot kívánok.", "Jó estét köszönöm.", "Vagyok.", "Vagy.", "Igen.", "Nem.", "Diák.", "Tanár.", "Örvendek.", "Én is.", "Szia! Péter vagyok. Hogy hívnak?", "Anna vagyok.", "Örvendek! Diák vagy?", "Igen diák vagyok.", "Én is diák vagyok.", "Nem, nem vagyok tanár.", "Nem vagyok tanár.", "Te is diák vagy.", "Hol.", "Lakom.", "Laksz.", "Honnan.", "Magyarországon.", "Budapesten.", "Nigériából jöttem.", "Itt.", "Szia! Honnan jöttél?", "És most hol laksz?", "Budapesten lakom.", "Én is Budapesten lakom!"].map((s,i)=>[clean(s),"audio/"+String(i+1).padStart(3,"0")+".mp3"]));
+function recorder(){
+ const w=el("span");if(!(navigator.mediaDevices&&window.MediaRecorder))return w;let rec=null,mine=null;
+ const r=btn("\u23fa Record me",async()=>{
+  if(rec){rec.stop();return}
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];rec=new MediaRecorder(stream);
+   rec.ondataavailable=e=>parts.push(e.data);
+   rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));rec=null;r.textContent="\u23fa Record again";
+    if(!mine){mine=btn("\u25b6 Mine",()=>new Audio(mine.url).play());w.append(mine)}mine.url=url};
+   rec.start();r.textContent="\u23f9 Stop";setTimeout(()=>{if(rec&&rec.state==="recording")rec.stop()},8000)}
+  catch(e){rec=null;r.textContent="Mic is blocked"}});
+ w.append(r);return w}
 function hear(hu){
- const word=clean(hu),file=SOUND[word],box=el("div");box.style.cssText="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:4px 0";
+ const word=clean(hu),file=SOUND[word],box=el("div");const nm=clean(myName());if(nm&&(" "+word+" ").includes(" "+nm+" ")&&!VOICE[word])return box;box.style.cssText="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:4px 0";
  const link=(text,href)=>{const a=el("a",text);a.href=href;a.target="_blank";a.rel="noopener";a.style.color="var(--acc)";return a};
  const forvo=link("Hear it on Forvo","https://forvo.com/word/"+encodeURIComponent(word.replace(/ /g,"_"))+"/#hu");
  const own=VOICE[word];
@@ -106,19 +117,23 @@ function hear(hu){
  const player=new Audio();player.preload="none";player.src=own||("https://upload.wikimedia.org/wikipedia/commons/transcoded/"+file[1]+"/"+file[1].split("/").pop()+".mp3");
  const play=rate=>{player.defaultPlaybackRate=player.playbackRate=rate;player.currentTime=0;player.play().catch(()=>box.append(forvo))};
  const b=btn("\u25b6 Play",()=>play(1)),slow=btn("\ud83d\udc22 Slow",()=>play(.7));b.setAttribute("aria-label","Play "+word);slow.setAttribute("aria-label","Play "+word+" slowly");
- const s=own?link("voice: elevenlabs.io","https://elevenlabs.io"):link("source","https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(file[0]));s.style.fontSize="13px";box.append(b,slow,s);return box}
+ const s=own?link("voice: elevenlabs.io","https://elevenlabs.io"):link("source","https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(file[0]));s.style.fontSize="13px";box.append(b,slow,recorder(),s);return box}
 function card(){const c=el("div",null,"card");app.append(c);return c}
 const meaning=(w,all)=>({type:"pick",q:"What does \u201c"+w[0]+"\u201d mean?",opts:mix([w[1],...mix(all.filter(x=>x!==w)).slice(0,2).map(x=>x[1])]),a:w[1]});
 const write=w=>({type:"type",q:"Type in Hungarian: "+w[1],a:[w[0]]});
+const myName=()=>String(get("magyar-name","")||"").replace(/[^\p{L} '-]/gu,"").trim();
+function personal(q){const n=myName();return n?JSON.parse(JSON.stringify(q).replace(/Anna/g,n).replace(/anna/g,n.toLowerCase())):q}
 function makeQueue(n){
  const l=LESSONS[n],before=LESSONS.slice(0,n).flatMap(x=>x.words),q=[];
  if(n)q.push(...mix(before).slice(0,4).map(w=>({...write(w),tag:"Review of earlier lessons"})));
  q.push({type:"words",items:l.words},...mix(l.words).map(w=>meaning(w,l.words)),{type:"rule",title:l.rule[0],text:l.rule[1]},{type:"talk",turns:l.talk},
   ...l.build.map(([en,hu])=>({type:"order",q:"Build: "+en,alts:hu.split("|"),a:hu.split("|")[0].split(" "),bank:mix(hu.split("|")[0].split(" "))})),...mix(l.words).slice(0,5).map(write));
- return q}
+ return personal(q)}
 function home(){
  S=null;app.innerHTML="";
  const miss=get("magyar-miss",[]);
+ {const c=card(),inp=el("input");inp.value=myName();inp.setAttribute("aria-label","Your name");inp.placeholder="Your name";const ok=el("div","","mut");
+  c.append(el("h2","Your name"),el("div","Lessons use it in place of Anna. It stays on this device.","mut"),inp,btn("Save",()=>{put("magyar-name",inp.value.trim());ok.textContent="Saved."}),ok)}
  if(miss.length){const c=card();c.append(el("h2","Your mistakes"),el("div",miss.length+" to fix","mut"),btn("Review them",()=>begin(null,mix(miss).slice(0,10)),"go"))}
  LESSONS.forEach((l,n)=>{const c=card(),best=load(l.id),open=n===0||load(LESSONS[n-1].id)>=80;
   c.append(el("h2",l.title),el("div",!open?"Locked. Score 80% on the lesson before.":best?"Best score: "+best+"%":"Not started yet","mut"));
@@ -133,7 +148,15 @@ function typing(c,q,answers,done){
  const keys=el("div",null,"chips");[..."áéíóöőúüű"].forEach(k=>keys.append(btn(k,()=>{inp.setRangeText(k,inp.selectionStart,inp.selectionEnd,"end");inp.focus()})));
  const check=()=>{if(inp.disabled||!clean(inp.value))return;const ok=answers.some(a=>clean(a)===clean(inp.value));done(ok,!ok&&answers.some(a=>plain(a)===plain(inp.value))?"Almost: check your accent marks. ":"")};
  inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check()}};
- c.append(inp,keys,btn("Check",check,"go"));inp.focus()}
+ c.append(inp,keys);
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){const note=el("div","","mut");note.setAttribute("role","status");
+  c.append(btn("\ud83c\udfa4 Say your answer",()=>{const r=new SR();r.lang="hu-HU";note.textContent="Listening\u2026";
+   r.onresult=e=>{inp.value=e.results[0][0].transcript;note.textContent="I heard this. Press Check, or say it again."};
+   r.onerror=()=>note.textContent="I couldn't hear you. Allow the microphone or type instead.";
+   r.onend=()=>{if(note.textContent==="Listening\u2026")note.textContent="Nothing heard. Try again."};
+   try{r.start()}catch(e){}}),note)}
+ c.append(btn("Check",check,"go"));inp.focus()}
 function draw(){
  app.innerHTML="";
  if(S.i>=S.queue.length)return end();
@@ -154,7 +177,7 @@ function draw(){
 // The conversation: shows the lines so far, then waits for your turn.
 function talk(c,s){
  c.append(el("h2","Conversation"));
- const line=(t,en,me)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));c.append(d);return d};
+ const line=(t,en,me)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));if(VOICE[clean(t)])d.append(hear(t));c.append(d);return d};
  let i=0;
  for(;i<s.turns.length;i++){const t=s.turns[i];
   if(t.them){line(t.them,t.en);continue}
