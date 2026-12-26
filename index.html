@@ -25,7 +25,7 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid v
 <body>
 <main>
 <h1>Magyar lépések</h1>
-<div class="mut">Small steps, one lesson at a time · version 24</div>
+<div class="mut">Small steps, one lesson at a time · version 25</div>
 <div id="app"></div>
 </main>
 <script>
@@ -119,7 +119,7 @@ function hear(hu,alt){
  const own=alt||VOICE[word];
  if(!own&&!file){box.append(forvo);return box}
  const player=new Audio();player.preload="none";player.src=own||("https://upload.wikimedia.org/wikipedia/commons/transcoded/"+file[1]+"/"+file[1].split("/").pop()+".mp3");
- const play=rate=>{player.defaultPlaybackRate=player.playbackRate=rate;player.currentTime=0;player.play().catch(e=>{player.load();if(!box.querySelector(".err")){const m=el("span","Didn't play ("+e.name+"). Tap again.","mut err");box.append(m,forvo)}})};
+ let after=0;const play=rate=>{if(onPhone&&turn!==after){after=turn;player.load()}player.defaultPlaybackRate=player.playbackRate=rate;player.currentTime=0;player.play().catch(e=>{player.load();if(!box.querySelector(".err")){const m=el("span","Didn't play ("+e.name+"). Tap again.","mut err");box.append(m,forvo)}})};
  const b=btn("\u25b6 Play",()=>play(1)),slow=btn("\ud83d\udc22 Slow",()=>play(.7));b.setAttribute("aria-label","Play "+word);slow.setAttribute("aria-label","Play "+word+" slowly");
  const s=own?link("voice: elevenlabs.io","https://elevenlabs.io"):link("source","https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(file[0]));s.style.fontSize="13px";box.append(b,slow,recorder(),s);return box}
 function card(){const c=el("div",null,"card");app.append(c);return c}
@@ -212,7 +212,7 @@ function listen(note,onText,onFail){
   try{r.start()}catch(e){clearTimeout(slow);note.textContent=micProblem(e.name).replace(" You can type instead.","");onFail&&onFail()}};
  if(!onPhone||!window.speechSynthesis)return start();
  note.textContent="Getting ready\u2026";
- const u=new SpeechSynthesisUtterance("ok\u00e9");u.lang="hu-HU";u.onend=u.onerror=start;speechSynthesis.speak(u);setTimeout(start,2500)}
+ const u=new SpeechSynthesisUtterance("ok\u00e9");u.lang="hu-HU";u.volume=0;u.onend=u.onerror=start;speechSynthesis.speak(u);setTimeout(start,2500)}
 const played=new Set(),realPlay=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){played.add(this);return realPlay.call(this)};
 const onPhone=/iPhone|iPad|iPod/.test(navigator.userAgent);
