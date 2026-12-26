@@ -25,7 +25,7 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid v
 <body>
 <main>
 <h1>Magyar lépések</h1>
-<div class="mut">Small steps, one lesson at a time · version 21</div>
+<div class="mut">Small steps, one lesson at a time · version 22</div>
 <div id="app"></div>
 </main>
 <script>
@@ -144,7 +144,7 @@ const TALK=[
  {say:"Viszlát.",en:"Goodbye. (Say goodbye back.)",model:"viszlát",ways:[{re:/^(viszlat|szia|viszontlatasra)( peter)?$/}]}];
 function talkMode(){
  S=null;app.innerHTML="";app.append(btn("\u2190 Lessons",home));
- const c=card();c.append(el("h2","Talk with Péter"),el("div",canSpeak?onPhone?"Tap \u25b6 Play to hear P\u00e9ter, then tap Speak.":"Listen, then answer aloud. The words appear after you reply.":"Answer in Hungarian.","mut"));
+ const c=card();c.append(el("h2","Talk with Péter"),el("div",canSpeak?onPhone?"Tap \u25b6 Play to hear P\u00e9ter, answer out loud, then compare.":"Listen, then answer aloud. The words appear after you reply.":"Answer in Hungarian.","mut"));
  const bubble=(t,en,me)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));if(!me&&VOICE[clean(t)])d.append(hear(t));c.append(d);return d};
  const auto=t=>{if(!onPhone&&VOICE[clean(t)])new Audio(VOICE[clean(t)]).play().catch(()=>{})};
  const ask=i=>{
@@ -164,6 +164,9 @@ function talkMode(){
   inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const typed=()=>{if(!inp.isConnected)box.append(el("div","Or type it:","mut"),inp,btn("Send",send))};
+  if(onPhone){const show=btn("I said it. Show an answer",()=>{show.remove();words.forEach(x=>x.style.display="");
+     box.append(el("p",model),hear(model),btn("Continue",()=>{inp.value=model;send()},"go"))},"go");
+   box.append(el("div","Say your answer out loud first.","mut"),show,note);c.append(box);box.scrollIntoView({block:"nearest"});return}
   if(SR)box.append(btn("\ud83c\udfa4 Speak",()=>listen(note,said=>{fix.innerHTML="";
     if(i!==0){inp.value=said;send();return}
     // Names are often misheard, so check the name before accepting it.
@@ -209,13 +212,16 @@ function listen(note,onText,onFail){
   note.textContent=(problem?micProblem(problem).replace(" You can type instead.",""):"Nothing heard.")+" Tap Speak to try again.";onFail&&onFail()};
  const timer=setTimeout(()=>{try{r.stop()}catch(e){}},7000);
  try{r.start()}catch(e){clearTimeout(timer);note.textContent=micProblem(e.name).replace(" You can type instead.","");onFail&&onFail()}}
-const canSpeak=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+const canSpeak=onPhone||!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 const heardForm=s=>plain(String(s)).replace(/[-,;:]/g," ").replace(/\b1\b/g,"egy").replace(/\b3\b/g,"harom").replace(/\b1000\b/g,"ezer").replace(/\b800\b/g,"nyolcszaz").replace(/sz/g,"s").replace(/\s+/g," ").trim();
 function close(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[b.length]/Math.max(a.length,b.length,1)>=.75}
 // Spoken answers: the microphone only, no keyboard.
 function speaking(c,answers,done){
  const note=el("div","","mut"),extra=el("div");note.setAttribute("role","status");let tries=0,over=false;
  const finish=ok=>{if(over)return;over=true;done(ok)};
+ if(onPhone){const out=el("div");const show=btn("I said it. Show the answer",()=>{show.remove();
+   out.append(el("p",answers[0]),hear(answers[0]),btn("I got it",()=>finish(true),"go"),btn("I didn't get it",()=>finish(false)))},"go");
+  c.append(el("div","Say your answer out loud first.","mut"),show,out);return}
  let fails=0;
  const speak=btn("\ud83c\udfa4 Speak",()=>listen(note,said=>{const got=heardForm(said);extra.innerHTML="";
    if(answers.some(a=>heardForm(a)===got))return finish(true);
