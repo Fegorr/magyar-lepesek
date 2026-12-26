@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mic test 2</title>
+<style>body{font:17px/1.4 system-ui;padding:16px;max-width:480px;margin:auto}button{font:inherit;padding:16px;margin:8px 0;width:100%}pre{white-space:pre-wrap;font-size:13px}</style>
+<h2>Mic test 2</h2><p>Tap <b>Speak</b>, wait for "Listening", then say <b>igen</b>. P&eacute;ter will talk after. When he finishes, tap Speak again. Do it <b>4 times</b>.</p>
+<button id="b">Speak</button><h3 id="s"></h3><pre id="log"></pre>
+<script>
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,peter=new Audio("audio/001.mp3");let n=0,keep;
+const log=t=>document.getElementById("log").textContent+=t+"\n",say=t=>document.getElementById("s").textContent=t;
+b.onclick=()=>{const turn=++n,t0=Date.now(),at=x=>log("turn "+turn+" "+((Date.now()-t0)/1000).toFixed(1)+" "+x);
+ peter.pause();say("Getting ready\u2026");let started=false,got="";
+ const start=()=>{if(started)return;started=true;const r=keep=new SR();r.lang="hu-HU";r.continuous=false;
+  ["start","audiostart","speechstart","speechend","audioend","end"].forEach(e=>r.addEventListener(e,()=>at(e)));
+  r.onerror=e=>at("error "+e.error);r.onresult=e=>{got=e.results[0][0].transcript;at("result "+got)};
+  r.onend=()=>{if(got){say("Heard: "+got);peter.currentTime=0;peter.play().catch(e=>at("play "+e.name))}else say("Heard nothing")};
+  say("Listening\u2026");try{r.start()}catch(e){at("threw "+e.name)}};
+ // Reported workaround: the phone says something short first, and the mic is never force-stopped.
+ const u=new SpeechSynthesisUtterance("oké");u.lang="hu-HU";u.onend=()=>{at("phone voice done");start()};u.onerror=()=>start();
+ speechSynthesis.speak(u);setTimeout(start,2500)};
+</script>
