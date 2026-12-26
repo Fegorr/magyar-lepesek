@@ -93,8 +93,22 @@ function btn(text,fn,cls){const b=el("button",text,cls);b.type="button";b.onclic
 const clean=s=>s.normalize("NFC").toLowerCase().replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
 const plain=s=>clean(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-// Opens real speakers on Forvo (needs internet).
-function hear(hu){const a=el("a","\ud83d\udd0a Hear it on Forvo");a.href="https://forvo.com/word/"+encodeURIComponent(clean(hu).replace(/ /g,"_"))+"/#hu";a.target="_blank";a.rel="noopener";a.style.cssText="display:inline-block;padding:6px 0;color:var(--acc)";return a}
+// Real speakers: recordings on Wikimedia Commons play inside the app. Forvo is the fallback.
+const found={};
+function recording(word){
+ return found[word]??=(async()=>{
+  const esc=word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),name=new RegExp("^File:(Hu[- ]|LL-Q9067 \\(hun\\)-.+?-)"+esc+"\\.(ogg|oga|wav|mp3)$","iu");
+  const url="https://commons.wikimedia.org/w/api.php?origin=*&action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch="+encodeURIComponent('intitle:"'+word+'" (intitle:"Hu" OR intitle:"LL-Q9067")')+"&prop=videoinfo&viprop=url|derivatives";
+  const pages=Object.values((await (await fetch(url)).json()).query?.pages||{}).filter(x=>name.test(x.title.normalize("NFC")));
+  const v=pages[0]?.videoinfo?.[0];if(!v)return null;
+  return {src:v.derivatives?.find(d=>d.type?.startsWith("audio/mpeg"))?.src||v.url,page:v.descriptionurl};
+ })().catch(()=>{delete found[word];return null})}
+function hear(hu){
+ const word=clean(hu),box=el("div");box.style.cssText="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:4px 0";
+ const link=(text,href)=>{const a=el("a",text);a.href=href;a.target="_blank";a.rel="noopener";a.style.color="var(--acc)";return a};
+ const forvo=link("Hear it on Forvo","https://forvo.com/word/"+encodeURIComponent(word.replace(/ /g,"_"))+"/#hu");box.append(forvo);
+ recording(word).then(r=>{if(!r)return;const player=new Audio(r.src);const b=btn("\u25b6 Play",()=>{player.currentTime=0;player.play().catch(()=>{})});b.setAttribute("aria-label","Play "+word);const s=link("source",r.page);s.style.fontSize="13px";box.replaceChildren(b,s)});
+ return box}
 function card(){const c=el("div",null,"card");app.append(c);return c}
 const meaning=(w,all)=>({type:"pick",q:"What does \u201c"+w[0]+"\u201d mean?",opts:mix([w[1],...mix(all.filter(x=>x!==w)).slice(0,2).map(x=>x[1])]),a:w[1]});
 const write=w=>({type:"type",q:"Type in Hungarian: "+w[1],a:[w[0]]});
