@@ -73,6 +73,8 @@ function btn(text,fn,cls){const b=el("button",text,cls);b.type="button";b.onclic
 const clean=s=>s.normalize("NFC").toLowerCase().replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
 const plain=s=>clean(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+// Opens real speakers on Forvo (needs internet).
+function hear(hu){const a=el("a","\ud83d\udd0a Hear it on Forvo");a.href="https://forvo.com/word/"+encodeURIComponent(clean(hu).replace(/ /g,"_"))+"/#hu";a.target="_blank";a.rel="noopener";a.style.cssText="display:inline-block;padding:6px 0;color:var(--acc)";return a}
 function card(){const c=el("div",null,"card");app.append(c);return c}
 const meaning=(w,all)=>({type:"pick",q:"What does \u201c"+w[0]+"\u201d mean?",opts:mix([w[1],...mix(all.filter(x=>x!==w)).slice(0,2).map(x=>x[1])]),a:w[1]});
 const write=w=>({type:"type",q:"Type in Hungarian: "+w[1],a:[w[0]]});
@@ -90,7 +92,7 @@ function home(){
   c.append(el("h2",l.title),el("div",!open?"Locked. Score 80% on the lesson before.":best?"Best score: "+best+"%":"Not started yet","mut"));
   if(open)c.append(btn(best?"Practise again":"Start",()=>begin(n,makeQueue(n)),"go"))});
  const w=card(),d=el("details");d.append(el("summary","My word list (for your notebook)"));
- LESSONS.forEach(l=>{d.append(el("h2",l.title));l.words.forEach(([h,e])=>{const r=el("div",null,"row");r.append(el("b",h),el("div",e,"mut"));d.append(r)})});w.append(d)
+ LESSONS.forEach(l=>{d.append(el("h2",l.title));l.words.forEach(([h,e])=>{const r=el("div",null,"row");r.append(el("b",h),el("div",e,"mut"),hear(h));d.append(r)})});w.append(d)
 }
 function begin(n,queue){S={n,queue,i:0,right:0,total:0,missed:[],review:false,t:0};draw()}
 function next(){S.i++;S.t=0;draw()}
@@ -107,7 +109,7 @@ function draw(){
  app.append(btn("← Lessons",home));
  const bar=el("div",null,"bar"),f=el("i");f.style.width=S.i/S.queue.length*100+"%";bar.append(f);app.append(bar);
  const c=card();if(S.review)c.append(el("div","Fixing your mistakes","mut"));else if(s.tag)c.append(el("div",s.tag,"mut"));
- if(s.type==="words"){c.append(el("h2","New words"),el("p","Say each one aloud, then continue."));s.items.forEach(([h,e])=>{const r=el("div",null,"row");r.append(el("b",h),el("div",e,"mut"));c.append(r)});c.append(btn("Continue",next,"go"))}
+ if(s.type==="words"){c.append(el("h2","New words"),el("p","Say each one aloud, then continue."));s.items.forEach(([h,e])=>{const r=el("div",null,"row");r.append(el("b",h),el("div",e,"mut"),hear(h));c.append(r)});c.append(btn("Continue",next,"go"))}
  if(s.type==="rule"){c.append(el("h2",s.title),el("p",s.text),btn("Continue",next,"go"))}
  if(s.type==="talk")talk(c,s);
  if(s.type==="pick"){c.append(el("h2",s.q));s.opts.forEach(o=>c.append(btn(o,()=>mark(c,s,o===s.a,s.a),"opt")))}
@@ -132,7 +134,7 @@ function talk(c,s){
  const done=(ok,hint)=>{box.querySelectorAll("button,input").forEach(x=>x.disabled=true);
   const q={type:t.opts?"pick":"type",q:t.me+(i&&s.turns[i-1].them?" (after: "+s.turns[i-1].them+")":""),opts:t.opts,a:t.opts?t.a[0]:t.a};
   score(q,ok);const fb=el("div",ok?"Helyes! (Correct)":(hint||"Not yet. ")+"Say: "+t.a[0],"fb"+(ok?"":" x"));fb.setAttribute("role","status");
-  const n=btn("Continue",()=>{S.t=i+1;draw()},"go");box.append(fb,n);n.focus()};
+  const n=btn("Continue",()=>{S.t=i+1;draw()},"go");box.append(fb);if(t.a[0].split(" ").length<4)box.append(hear(t.a[0]));box.append(n);n.focus()};
  if(t.opts)mix(t.opts).forEach(o=>box.append(btn(o,()=>done(o===t.a[0]),"opt")));else typing(box,t.me,t.a,done);
  box.scrollIntoView({block:"nearest"})}
 function score(q,ok){
@@ -143,7 +145,7 @@ function score(q,ok){
 function mark(c,s,ok,answer,hint){
  c.querySelectorAll("button,input").forEach(x=>x.disabled=true);score(s,ok);
  const fb=el("div",ok?"Helyes! (Correct)":(hint||"Not yet. ")+"Answer: "+answer,"fb"+(ok?"":" x"));fb.setAttribute("role","status");
- const n=btn("Continue",next,"go");c.append(fb,n);n.focus()}
+ const n=btn("Continue",next,"go");c.append(fb);if(s.type==="type")c.append(hear(answer));c.append(n);n.focus()}
 function end(){
  if(S.missed.length){S.queue=S.missed;S.missed=[];S.i=0;S.review=true;return draw()}
  const sc=Math.round(S.right/S.total*100),c=card();
