@@ -112,6 +112,7 @@ function recorder(){
   catch(e){rec=null;r.textContent="Mic is blocked"}});
  w.append(r);return w}
 function hear(hu){
+ if(S&&S.mode==="w")return el("div");
  const word=clean(hu),file=SOUND[word],box=el("div");const nm=clean(myName());if(nm&&(" "+word+" ").includes(" "+nm+" ")&&!VOICE[word])return box;box.style.cssText="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:4px 0";
  const link=(text,href)=>{const a=el("a",text);a.href=href;a.target="_blank";a.rel="noopener";a.style.color="var(--acc)";return a};
  const forvo=link("Hear it on Forvo","https://forvo.com/word/"+encodeURIComponent(word.replace(/ /g,"_"))+"/#hu");
@@ -143,17 +144,18 @@ const TALK=[
  {say:"Viszlát.",en:"Goodbye. (Say goodbye back.)",model:"viszlát",ways:[{re:/^(viszlat|szia|viszontlatasra)( peter)?$/}]}];
 function talkMode(){
  S=null;app.innerHTML="";app.append(btn("\u2190 Lessons",home));
- const c=card();c.append(el("h2","Talk with Péter"),el("div","Answer in Hungarian, aloud or typed.","mut"));
+ const c=card();c.append(el("h2","Talk with Péter"),el("div",canSpeak?"Listen, then answer aloud. The words appear after you reply.":"Answer in Hungarian.","mut"));
  const bubble=(t,en,me)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));if(!me&&VOICE[clean(t)])d.append(hear(t));c.append(d);return d};
  const auto=t=>{if(VOICE[clean(t)])new Audio(VOICE[clean(t)]).play().catch(()=>{})};
  const ask=i=>{
   const n=TALK[i];if(!n){c.append(el("p","You finished the conversation."),btn("Talk again",talkMode,"go"));return}
-  bubble(n.say,n.en);auto(n.say);
+  const theirs=bubble(n.say,n.en),hide=canSpeak&&VOICE[clean(n.say)],words=[...theirs.querySelectorAll("b,.mut:not(.err)")].slice(0,n.en?2:1);
+  if(hide)words.forEach(x=>x.style.display="none");auto(n.say);
   let tries=0;const box=el("div"),inp=el("input"),note=el("div","","mut"),fix=el("div");inp.setAttribute("aria-label","Your answer");inp.autocomplete="off";note.setAttribute("role","status");
   const model=n.model.replace("{name}",myName()||"Anna");
   const send=()=>{const said=inp.value.trim();if(!clean(said))return;
    const p=plain(said),way=n.ways.find(w=>w.re.test(p));
-   if(way){box.remove();bubble(said,null,true);
+   if(way){box.remove();words.forEach(x=>x.style.display="");bubble(said,null,true);
     const go=()=>ask(way.next??i+1);
     if(way.reply){bubble(...way.reply);const a=VOICE[clean(way.reply[0])];if(a){const x=new Audio(a);x.onended=go;x.play().catch(go);return}}
     go();return}
@@ -168,13 +170,13 @@ function talkMode(){
     const nm=myName(),p=plain(said),names=nm?[plain(nm),plain(nm).replace(/^s(?!z)/,"sz")]:[];
     const hit=names.find(x=>(" "+p+" ").includes(" "+x+" "));
     if(hit){inp.value=p.replace(hit,nm);send();return}
-    note.textContent="I heard \u201c"+said+"\u201d. "+(nm?"I didn't catch your name.":"Check your name before sending.");
-    if(nm)fix.append(btn("I said: "+nm+" vagyok",()=>{inp.value=nm+" vagyok";send()}),btn("Try again",()=>{fix.innerHTML="";note.textContent=""}));
-    else inp.value=said};
+    if(!nm){inp.value=said;send();return}
+    note.textContent="I heard \u201c"+said+"\u201d. "+"I didn't catch your name.";
+    if(nm)fix.append(btn("I said: "+nm+" vagyok",()=>{inp.value=nm+" vagyok";send()}),btn("Try again",()=>{fix.innerHTML="";note.textContent=""}));};
    r.onerror=e=>note.textContent=micProblem(e.error);
    r.onend=()=>{if(note.textContent==="Listening\u2026")note.textContent="Nothing heard. Try again."};
    try{r.start()}catch(e){note.textContent=micProblem(e.name)}},"go"));
-  box.append(inp,btn("Send",send),note,fix);c.append(box);box.scrollIntoView({block:"nearest"})};
+  if(SR)box.append(note,fix,btn("I don't know, show me",()=>{words.forEach(x=>x.style.display="");note.textContent="You could say: "+model+". Now say it aloud."}));else box.append(inp,btn("Send",send),note,fix);c.append(box);box.scrollIntoView({block:"nearest"})};
  ask(0)}
 // Sections work like a path: finish the lessons, then pass the quiz to open the next section.
 const SECTIONS=[{title:"Meeting people",from:0,to:4},{title:"At the café and family",from:4,to:6},{title:"My day and what I like",from:6,to:8},{title:"Shopping and my story",from:8,to:10}];
@@ -187,7 +189,9 @@ function makeQuiz(k){
  const replies=mix(ls.flatMap(l=>l.talk.map((t,i)=>({t,before:l.talk[i-1]})).filter(x=>x.t.me&&!x.t.opts))).slice(0,3)
   .map(({t,before})=>({type:"type",q:(before&&before.them?"They say: \u201c"+before.them+"\u201d ":"")+t.me,a:t.a}));
  const build=mix(ls.flatMap(l=>l.build)).slice(0,2).map(([en,hu])=>({type:"order",q:"Build: "+en,alts:hu.split("|"),a:hu.split("|")[0].split(" "),bank:mix(hu.split("|")[0].split(" "))}));
- return personal(mix([...listen,...rest.slice(0,3).map(w=>meaning(w,words)),...rest.slice(3,7).map(write),...replies,...build,...mix(old).slice(0,2).map(write)]))}
+ const oralReplies=canSpeak?replies.map(r=>({...r,type:"say",mode:"s",q:r.q.replace(/^They say: \u201c.*?\u201d /,""),them:(r.q.match(/^They say: \u201c(.*?)\u201d /)||[])[1]})):replies.map(r=>({...r,mode:"w"}));
+ const written=[...rest.slice(0,3).map(w=>meaning(w,words)),...rest.slice(3,7).map(write),...build,...mix(old).slice(0,2).map(write)].map(x=>({...x,mode:"w"}));
+ return personal(mix([...listen.map(x=>({...x,mode:"s"})),...oralReplies,...written]))}
 function quiz(k){S={n:null,quiz:k,queue:makeQuiz(k),i:0,right:0,total:0,missed:[],review:false,t:0};draw()}
 function quizEnd(){
  const sc=Math.round(S.right/S.total*100),c=card(),ok=sc>=PASS,k=S.quiz;
@@ -196,6 +200,36 @@ function quizEnd(){
  S.missed.forEach(q=>{const r=el("div",null,"row");r.append(el("div",q.say||q.q,"mut"),el("b",Array.isArray(q.a)&&q.type==="order"?q.a.join(" "):Array.isArray(q.a)?q.a[0]:q.a));c.append(r)});
  if(!ok)c.append(btn("Try the quiz again",()=>quiz(k),"go"));
  c.append(btn("Back to lessons",home,ok?"go":""))}
+const canSpeak=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+const heardForm=s=>plain(String(s)).replace(/[-,;:]/g," ").replace(/\b1\b/g,"egy").replace(/\b3\b/g,"harom").replace(/\b1000\b/g,"ezer").replace(/\b800\b/g,"nyolcszaz").replace(/sz/g,"s").replace(/\s+/g," ").trim();
+function close(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[b.length]/Math.max(a.length,b.length,1)>=.75}
+// Spoken answers: the microphone only, no keyboard.
+function speaking(c,answers,done){
+ const note=el("div","","mut"),extra=el("div");note.setAttribute("role","status");let tries=0,over=false;
+ const finish=ok=>{if(over)return;over=true;done(ok)};
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const speak=btn("\ud83c\udfa4 Speak",()=>{const r=new SR();r.lang="hu-HU";note.textContent="Listening\u2026";
+  r.onresult=e=>{const said=e.results[0][0].transcript,got=heardForm(said);extra.innerHTML="";
+   if(answers.some(a=>heardForm(a)===got))return finish(true);
+   tries++;note.textContent="I heard \u201c"+said+"\u201d. That isn't it yet. Try again.";
+   if(tries>2||answers.some(a=>close(heardForm(a),got)))extra.append(btn("I said it right, the phone misheard",()=>finish(true)))};
+  r.onerror=e=>note.textContent=micProblem(e.error).replace(" You can type instead.","");
+  r.onend=()=>{if(note.textContent==="Listening\u2026")note.textContent="Nothing heard. Try again."};
+  try{r.start()}catch(e){note.textContent=micProblem(e.name).replace(" You can type instead.","")}},"go");
+ c.append(speak,note,extra,btn("I don't know, show me",()=>finish(false)))}
+// Their line as sound only. Lines with no recording yet are shown as text.
+function soundOnly(t){const src=sound(t),d=el("div",null,"b");if(!src){d.append(el("b",t),el("div","No recording yet.","mut"));return d}
+ const p=new Audio(src),play=r=>{p.defaultPlaybackRate=p.playbackRate=r;p.currentTime=0;p.play().catch(()=>p.load())};
+ d.append(el("div","Listen.","mut"),btn("\u25b6 Play",()=>play(1)),btn("\ud83d\udc22 Slow",()=>play(.7)));play(1);return d}
+function spokenQueue(n){
+ const l=LESSONS[n],before=LESSONS.slice(0,n).flatMap(x=>x.words);
+ const say=w=>({type:"say",q:"Say in Hungarian: "+w[1],a:[w[0]]});
+ const listen=w=>({...meaning(w,l.words),type:"listen",q:"Listen. What does it mean?",say:w[0]});
+ const q=[];if(n)q.push(...mix(before).slice(0,3).map(w=>({...say(w),tag:"Review of earlier lessons"})));
+ q.push({type:"words",items:l.words},...mix(l.words.filter(w=>sound(w[0]))).slice(0,5).map(listen),...mix(l.words).slice(0,6).map(say),{type:"talk",turns:l.talk},
+  ...l.build.map(([en,hu])=>({type:"say",q:"Say the whole sentence: "+en,a:hu.split("|")})));
+ return personal(q.map(x=>({...x,mode:"s"})))}
+const passed=n=>load(LESSONS[n].id)>=PASS&&(!canSpeak||load(LESSONS[n].id+"s")>=PASS);
 function home(){
  S=null;app.innerHTML="";
  const miss=get("magyar-miss",[]);
@@ -208,18 +242,19 @@ function home(){
   app.append(el("h2","Section "+(k+1)+": "+sec.title));
   if(!unlocked){const c=card();c.append(el("div","Locked. Pass the Section "+k+" quiz first.","mut"));return}
   let ready=true;
-  LESSONS.slice(sec.from,sec.to).forEach((l,j)=>{const n=sec.from+j,c=card(),best=load(l.id),open=j===0||load(LESSONS[n-1].id)>=PASS;
-   if(best<PASS)ready=false;
-   c.append(el("h2",l.title),el("div",!open?"Locked. Score "+PASS+"% on the lesson before.":best?"Best score: "+best+"%":"Not started yet","mut"));
-   if(open)c.append(btn(best?"Practise again":"Start",()=>begin(n,makeQueue(n)),"go"))});
+  LESSONS.slice(sec.from,sec.to).forEach((l,j)=>{const n=sec.from+j,c=card(),w=load(l.id),s=load(l.id+"s"),open=j===0||passed(n-1);
+   if(!passed(n))ready=false;
+   c.append(el("h2",l.title),el("div",!open?"Locked. Pass the lesson before"+(canSpeak?", written and spoken.":"."):"Written: "+(w?w+"%":"not done")+(canSpeak?" \u00b7 Spoken: "+(s?s+"%":"not done"):""),"mut"));
+   if(open){c.append(btn("\u270d\ufe0f Written",()=>begin(n,makeQueue(n).map(x=>({...x,mode:"w"})),"w"),"go"));
+    if(canSpeak)c.append(btn("\ud83c\udfa4 Spoken",()=>begin(n,spokenQueue(n),"s"),"go"))}});
   const c=card(),best=load("quiz"+k);
-  c.append(el("h2","Section "+(k+1)+" quiz"),el("div",best>=PASS?"Passed: "+best+"%":!ready?"Score "+PASS+"% on every lesson in this section to open it.":best?"Best so far: "+best+"%. You need "+PASS+"%.":"Ready. You need "+PASS+"%.","mut"));
+  c.append(el("h2","Section "+(k+1)+" quiz"),el("div",best>=PASS?"Passed: "+best+"%":!ready?"Pass every lesson in this section to open it.":best?"Best so far: "+best+"%. You need "+PASS+"%.":"Ready. You need "+PASS+"%.","mut"));
   if(ready||best>=PASS)c.append(btn(best?"Take it again":"Start quiz",()=>quiz(k),"go"));
   unlocked=best>=PASS});
  const w=card(),d=el("details");d.append(el("summary","My word list (for your notebook)"));
  LESSONS.forEach(l=>{d.append(el("h2",l.title));l.words.forEach(([h,e])=>{const r=el("div",null,"row");r.append(el("b",h),el("div",e,"mut"),hear(h));d.append(r)})});w.append(d)
 }
-function begin(n,queue){S={n,queue,i:0,right:0,total:0,missed:[],review:false,t:0};draw()}
+function begin(n,queue,kind){S={n,kind,queue,i:0,right:0,total:0,missed:[],review:false,t:0};draw()}
 function next(){S.i++;S.t=0;draw()}
 function typing(c,q,answers,done){
  const inp=el("input");inp.setAttribute("aria-label",q);inp.autocapitalize="off";inp.autocomplete="off";
@@ -227,22 +262,16 @@ function typing(c,q,answers,done){
  const check=()=>{if(inp.disabled||!clean(inp.value))return;const ok=answers.some(a=>clean(a)===clean(inp.value));done(ok,!ok&&answers.some(a=>plain(a)===plain(inp.value))?"Almost: check your accent marks. ":"")};
  inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check()}};
  c.append(inp,keys);
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SR){const note=el("div","","mut");note.setAttribute("role","status");
-  c.append(btn("\ud83c\udfa4 Say your answer",()=>{const r=new SR();r.lang="hu-HU";note.textContent="Listening\u2026";
-   r.onresult=e=>{inp.value=e.results[0][0].transcript;note.textContent="I heard this. Press Check, or say it again."};
-   r.onerror=e=>note.textContent=micProblem(e.error);
-   r.onend=()=>{if(note.textContent==="Listening\u2026")note.textContent="Nothing heard. Try again."};
-   try{r.start()}catch(e){note.textContent=micProblem(e.name)}}),note)}
- c.append(btn("Check",check,"go"));inp.focus()}
+ c.append(btn("Check",check,"go"),btn("I don't know, show me",()=>{if(!inp.disabled)done(false)}));inp.focus()}
 function draw(){
  app.innerHTML="";
  if(S.i>=S.queue.length)return end();
  const s=S.queue[S.i];
+ S.mode=s.mode||S.kind||"";
  app.append(btn("← Lessons",home));
  const bar=el("div",null,"bar"),f=el("i");f.style.width=S.i/S.queue.length*100+"%";bar.append(f);app.append(bar);
  const c=card();if(S.review)c.append(el("div","Fixing your mistakes","mut"));else if(s.tag)c.append(el("div",s.tag,"mut"));
- if(s.type==="words"){c.append(el("h2","New words"),el("p","Say each one aloud, then continue."));s.items.forEach(([h,e])=>{const r=el("div",null,"row");r.append(el("b",h),el("div",e,"mut"),hear(h));c.append(r)});c.append(btn("Continue",next,"go"))}
+ if(s.type==="words"){c.append(el("h2","New words"),el("p",S.mode==="s"?"Listen and repeat each one aloud.":"Read each one and copy it into your notebook."));s.items.forEach(([h,e])=>{const r=el("div",null,"row");if(S.mode==="s"&&sound(h))r.append(el("div",e,"mut"),hear(h));else r.append(el("b",h),el("div",e,"mut"),hear(h));c.append(r)});c.append(btn("Continue",next,"go"))}
  if(s.type==="rule"){c.append(el("h2",s.title),el("p",s.text),btn("Continue",next,"go"))}
  if(s.type==="talk")talk(c,s);
  if(s.type==="pick"){c.append(el("h2",s.q));s.opts.forEach(o=>c.append(btn(o,()=>mark(c,s,o===s.a,s.a),"opt")))}
@@ -252,6 +281,7 @@ function draw(){
   const made=[];c.append(el("h2",s.q));const out=el("div",null,"chips"),bank=el("div",null,"chips");out.style.minHeight="46px";out.style.borderBottom="2px solid var(--line)";out.style.paddingBottom="8px";
   s.bank.forEach(w=>{const b=btn(w,()=>{const t=btn(w,()=>{made.splice(made.indexOf(t),1);t.remove();b.disabled=false});made.push(t);out.append(t);b.disabled=true});bank.append(b)});
   c.append(out,bank,btn("Check",()=>{if(made.length)mark(c,s,s.alts.includes(made.map(x=>x.textContent).join(" ")),s.a.join(" "))},"go"))}
+ if(s.type==="say"){if(s.them)c.append(soundOnly(s.them));c.append(el("h2",s.q));speaking(c,s.a,ok=>mark(c,s,ok,s.a[0]))}
  if(s.type==="type"){c.append(el("h2",s.q));typing(c,s.q,s.a,(ok,hint)=>mark(c,s,ok,s.a[0],hint))}
 }
 // The conversation: shows the lines so far, then waits for your turn.
@@ -259,18 +289,19 @@ function talk(c,s){
  c.append(el("h2","Conversation"));
  const line=(t,en,me)=>{const d=el("div",null,"b"+(me?" me":""));d.append(el("b",t));if(en)d.append(el("div",en,"mut"));if(VOICE[clean(t)])d.append(hear(t));c.append(d);return d};
  let i=0;
+ const oral=S.mode==="s";
  for(;i<s.turns.length;i++){const t=s.turns[i];
-  if(t.them){line(t.them,t.en);continue}
+  if(t.them){if(oral&&i>=S.t)c.append(soundOnly(t.them));else line(t.them,t.en);continue}
   if(i<S.t){line(t.a[0].charAt(0).toUpperCase()+t.a[0].slice(1),null,true);continue}
   break}
  const t=s.turns[i];
  if(!t){c.append(btn("Continue",next,"go"));return}
- const box=el("div");box.append(el("p",t.me));c.append(box);
+ const box=el("div");box.append(el("p",oral&&t.opts?t.me.replace("P\u00e9ter asks: Tan\u00e1r vagy? ","")+(t.a[0].startsWith("Nem")?" Use a full sentence.":""):t.me));c.append(box);
  const done=(ok,hint)=>{box.querySelectorAll("button,input").forEach(x=>x.disabled=true);
-  const q={type:t.opts?"pick":"type",q:t.me+(i&&s.turns[i-1].them?" (after: "+s.turns[i-1].them+")":""),opts:t.opts,a:t.opts?t.a[0]:t.a};
-  score(q,ok);const fb=el("div",ok?"Helyes! (Correct)":(hint||"Not yet. ")+"Say: "+t.a[0],"fb"+(ok?"":" x"));fb.setAttribute("role","status");
+  const q={mode:S.mode,type:oral?"say":t.opts?"pick":"type",q:t.me+(i&&s.turns[i-1].them?" (after: "+s.turns[i-1].them+")":""),opts:t.opts,a:oral?t.a:t.opts?t.a[0]:t.a};
+  score(q,ok);const fb=el("div",ok?"Helyes! (Correct)"+(oral?" "+t.a[0]:""):(hint||"Not yet. ")+"Say: "+t.a[0],"fb"+(ok?"":" x"));fb.setAttribute("role","status");
   const n=btn("Continue",()=>{S.t=i+1;draw()},"go");box.append(fb);if(t.a[0].split(" ").length<4||VOICE[clean(t.a[0])])box.append(hear(t.a[0]));box.append(n);n.focus()};
- if(t.opts)mix(t.opts).forEach(o=>box.append(btn(o,()=>done(o===t.a[0]),"opt")));else typing(box,t.me,t.a,done);
+ if(oral)speaking(box,t.a,done);else if(t.opts)mix(t.opts).forEach(o=>box.append(btn(o,()=>done(o===t.a[0]),"opt")));else typing(box,t.me,t.a,done);
  box.scrollIntoView({block:"nearest"})}
 function score(q,ok){
  if(!S.review){S.total++;if(ok)S.right++}
@@ -280,13 +311,14 @@ function score(q,ok){
 function mark(c,s,ok,answer,hint){
  c.querySelectorAll("button,input").forEach(x=>x.disabled=true);score(s,ok);
  const fb=el("div",ok?"Helyes! (Correct)":(hint||"Not yet. ")+"Answer: "+answer,"fb"+(ok?"":" x"));fb.setAttribute("role","status");
- const n=btn("Continue",next,"go");c.append(fb);if(s.type==="type")c.append(hear(answer));c.append(n);n.focus()}
+ const n=btn("Continue",next,"go");c.append(fb);if(s.type==="type"||s.type==="say")c.append(hear(answer));c.append(n);n.focus()}
 function end(){
  if(S.quiz!=null)return quizEnd();
  if(S.missed.length){S.queue=S.missed;S.missed=[];S.i=0;S.review=true;return draw()}
  const sc=Math.round(S.right/S.total*100),c=card();
- if(S.n!=null)put("magyar-"+LESSONS[S.n].id,Math.max(load(LESSONS[S.n].id),sc));
- c.append(el("h2","First-try score: "+sc+"%"),el("p",S.n==null?"Mistakes fixed.":sc>=80?"Lesson passed. The next one is open.":"Run it again. You need 80% to unlock the next one."),btn("Back to lessons",home,"go"))}
+ const key=S.n==null?"":LESSONS[S.n].id+(S.kind==="s"?"s":"");
+ if(key)put("magyar-"+key,Math.max(load(key),sc));
+ c.append(el("h2","First-try score: "+sc+"%"),el("p",S.n==null?"Mistakes fixed.":sc>=80?(passed(S.n)?"Lesson passed. The next one is open.":"Passed. Now do the "+(S.kind==="s"?"written":"spoken")+" part to open the next one."):"Run it again. You need 80% to unlock the next one."),btn("Back to lessons",home,"go"))}
 window.claude?.hot?.snapshot(()=>S);
 function boot(d){if(d&&d.queue&&d.t!=null){S=d;draw()}else home()}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data)
