@@ -25,7 +25,7 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid v
 <body>
 <main>
 <h1>Magyar lépések</h1>
-<div class="mut">Small steps, one lesson at a time · version 27</div>
+<div class="mut">Small steps, one lesson at a time · version 28</div>
 <div id="app"></div>
 </main>
 <script>
@@ -309,7 +309,7 @@ function talk(c,s){
   break}
  const t=s.turns[i];
  if(!t){c.append(btn("Continue",next,"go"));return}
- const box=el("div"),asked=/asks: (.+?\?) /.exec(t.me);if(oral&&t.opts){if(asked)box.append(soundOnly(asked[1]));box.append(el("p","Tap \u25b6 Play to hear the question, then answer "+(t.a[0].startsWith("Nem")?"no":"yes")+" in a full sentence."))}else box.append(el("p",t.me));c.append(box);
+ const box=el("div"),asked=/asks: (.+?\?) /.exec(t.me);if(oral&&t.opts){if(asked)box.append(soundOnly(asked[1]));box.append(el("p",(asked&&sound(asked[1])?"Tap \u25b6 Play to hear the question, then answer ":"Answer the question above with ")+(t.a[0].startsWith("Nem")?"no":"yes")+" in a full sentence."))}else box.append(el("p",t.me));c.append(box);
  const done=(ok,hint)=>{box.querySelectorAll("button,input").forEach(x=>x.disabled=true);
   const q={mode:S.mode,type:oral?"say":t.opts?"pick":"type",q:t.me+(i&&s.turns[i-1].them?" (after: "+s.turns[i-1].them+")":""),opts:t.opts,a:oral?t.a:t.opts?t.a[0]:t.a};
   score(q,ok);const fb=el("div",ok?"Helyes! (Correct)"+(oral?" "+t.a[0]:""):(hint||"Not yet. ")+"Say: "+t.a[0],"fb"+(ok?"":" x"));fb.setAttribute("role","status");
