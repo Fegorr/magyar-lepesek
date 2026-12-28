@@ -25,7 +25,7 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid v
 <body>
 <main>
 <h1>Magyar lépések</h1>
-<div class="mut">Small steps, one lesson at a time · version 26</div>
+<div class="mut">Small steps, one lesson at a time · version 27</div>
 <div id="app"></div>
 </main>
 <script>
@@ -228,8 +228,8 @@ function speaking(c,answers,done){
    if(answers.some(a=>heardForm(a)===got))return finish(true);
    tries++;const part=answers.some(a=>(heardForm(a)+" ").startsWith(got+" "));note.textContent="I heard \u201c"+said+"\u201d. "+(part?"Good start, but that's only part of it. Say the whole sentence without pausing.":"That isn't it yet. Try again.");
    if(tries>2||answers.some(a=>close(heardForm(a),got)))extra.append(btn("I said it right, the phone misheard",()=>finish(true)))},
-  ()=>{if(++fails===1)extra.append(btn("The mic isn't working, type instead",()=>{speak.remove();extra.innerHTML="";note.textContent="";typing(extra,"Your answer",answers,finish)}))}),"go");
- c.append(speak,note,extra,btn("I don't know, show me",()=>finish(false)))}
+  ()=>{if(++fails===1)extra.append(btn("The mic isn't working, type instead",()=>{speak.remove();giveUp.remove();extra.innerHTML="";note.textContent="";typing(extra,"Your answer",answers,finish)}))}),"go");
+ const giveUp=btn("I don't know, show me",()=>finish(false));c.append(speak,note,extra,giveUp)}
 // Their line as sound only. Lines with no recording yet are shown as text.
 function soundOnly(t,alt){const src=alt||sound(t),d=el("div",null,"b");if(!src){d.append(el("b",t),el("div","No recording yet.","mut"));return d}
  const p=new Audio(src),play=r=>{p.defaultPlaybackRate=p.playbackRate=r;p.currentTime=0;p.play().catch(()=>p.load())};
@@ -309,7 +309,7 @@ function talk(c,s){
   break}
  const t=s.turns[i];
  if(!t){c.append(btn("Continue",next,"go"));return}
- const box=el("div");box.append(el("p",oral&&t.opts?t.me.replace("P\u00e9ter asks: Tan\u00e1r vagy? ","")+(t.a[0].startsWith("Nem")?" Use a full sentence.":""):t.me));c.append(box);
+ const box=el("div"),asked=/asks: (.+?\?) /.exec(t.me);if(oral&&t.opts){if(asked)box.append(soundOnly(asked[1]));box.append(el("p","Tap \u25b6 Play to hear the question, then answer "+(t.a[0].startsWith("Nem")?"no":"yes")+" in a full sentence."))}else box.append(el("p",t.me));c.append(box);
  const done=(ok,hint)=>{box.querySelectorAll("button,input").forEach(x=>x.disabled=true);
   const q={mode:S.mode,type:oral?"say":t.opts?"pick":"type",q:t.me+(i&&s.turns[i-1].them?" (after: "+s.turns[i-1].them+")":""),opts:t.opts,a:oral?t.a:t.opts?t.a[0]:t.a};
   score(q,ok);const fb=el("div",ok?"Helyes! (Correct)"+(oral?" "+t.a[0]:""):(hint||"Not yet. ")+"Say: "+t.a[0],"fb"+(ok?"":" x"));fb.setAttribute("role","status");
