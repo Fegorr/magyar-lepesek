@@ -25,7 +25,7 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid v
 <body>
 <main>
 <h1>Magyar lépések</h1>
-<div class="mut">Small steps, one lesson at a time · version 25</div>
+<div class="mut">Small steps, one lesson at a time · version 26</div>
 <div id="app"></div>
 </main>
 <script>
@@ -226,7 +226,7 @@ function speaking(c,answers,done){
  let fails=0;
  const speak=btn("\ud83c\udfa4 Speak",()=>listen(note,said=>{const got=heardForm(said);extra.innerHTML="";
    if(answers.some(a=>heardForm(a)===got))return finish(true);
-   tries++;note.textContent="I heard \u201c"+said+"\u201d. That isn't it yet. Try again.";
+   tries++;const part=answers.some(a=>(heardForm(a)+" ").startsWith(got+" "));note.textContent="I heard \u201c"+said+"\u201d. "+(part?"Good start, but that's only part of it. Say the whole sentence without pausing.":"That isn't it yet. Try again.");
    if(tries>2||answers.some(a=>close(heardForm(a),got)))extra.append(btn("I said it right, the phone misheard",()=>finish(true)))},
   ()=>{if(++fails===1)extra.append(btn("The mic isn't working, type instead",()=>{speak.remove();extra.innerHTML="";note.textContent="";typing(extra,"Your answer",answers,finish)}))}),"go");
  c.append(speak,note,extra,btn("I don't know, show me",()=>finish(false)))}
